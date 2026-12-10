@@ -40,7 +40,7 @@ public sealed class NetworkPathDiagnostic
                     {
                         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                         timeout.CancelAfter(700);
-                        var entry = await Dns.GetHostEntryAsync(address, timeout.Token);
+                        var entry = await Dns.GetHostEntryAsync(address).WaitAsync(timeout.Token);
                         reverseName = entry.HostName;
                     }
                     catch { }
