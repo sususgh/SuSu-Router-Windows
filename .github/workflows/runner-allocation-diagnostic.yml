@@ -2,7 +2,7 @@ name: Diagnose GitHub-hosted runner allocation
 
 on:
   push:
-    branches: [windows-soft-router]
+    branches: [main]
     paths:
       - ".github/workflows/runner-allocation-diagnostic.yml"
   workflow_dispatch:
