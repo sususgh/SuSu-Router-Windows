@@ -1,0 +1,23 @@
+# Visual Studio / .NET
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build output
+artifacts/
+publish/
+*.msix
+*.msi
+*.exe
+
+# Logs and local diagnostics
+*.log
+*.jsonl
+
+# OS/editor
+.DS_Store
+Thumbs.db
