@@ -1,0 +1,36 @@
+name: Diagnose GitHub-hosted runner allocation
+
+on:
+  push:
+    branches: [windows-soft-router]
+    paths:
+      - ".github/workflows/runner-allocation-diagnostic.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu-runner-probe:
+    name: Probe ubuntu-latest allocation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm runner allocation
+        run: |
+          echo "RUNNER_PROBE=ubuntu"
+          uname -a
+          echo "Runner name: $RUNNER_NAME"
+
+  windows-runner-probe:
+    name: Probe windows-latest allocation
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm runner allocation
+        shell: pwsh
+        run: |
+          Write-Host "RUNNER_PROBE=windows"
+          Write-Host "Runner OS: $env:RUNNER_OS"
+          Write-Host "Runner image: $env:ImageOS"
+          Get-Command dotnet -ErrorAction SilentlyContinue | Format-List
