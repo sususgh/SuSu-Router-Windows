@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SuSu Router OS</title><link rel="stylesheet" href="style.css"></head><body>
+<aside class="sidebar"><div class="brand"><span class="brand-mark">S</span><div><b>SuSu Router OS</b><small>Network Control Center</small></div></div><nav><a class="active" href="#overview">总览</a><a href="#traffic">流量监控</a><a href="#path-diagnostic">路径诊断</a><a href="#webguard">网址安全拦截</a><a href="#network">网络接口</a><a href="#system">系统状态</a><a href="#network-admin">网络管理</a></nav><div class="side-foot">本地管理 · 隐私优先</div></aside>
+<main><header><div><small>控制台 / 仪表盘</small><h1>系统总览</h1></div><div class="online"><i></i><span id="connection">正在连接设备</span></div></header>
+<section class="stats"><article class="stat"><label>实时下载</label><strong id="download">--</strong><small>接收速率</small></article><article class="stat"><label>实时上传</label><strong id="upload">--</strong><small>发送速率</small></article><article class="stat"><label>内存使用</label><strong id="memory">--</strong><small id="memory-detail">等待设备数据</small></article><article class="stat"><label>运行时间</label><strong id="uptime">--</strong><small>系统持续运行</small></article></section>
+<section class="panel" id="traffic"><div class="panel-head"><div><h2>网络流量</h2><p>实时上传与下载速率</p></div><span class="live"><i></i> LIVE</span></div><div class="legend"><span><i class="down"></i>下载</span><span><i class="up"></i>上传</span><select id="iface"><option value="">自动选择接口</option></select></div><div class="chart"><div class="axis"><span id="maxrate">速率</span><span>0</span></div><svg id="chart" viewBox="0 0 900 230" preserveAspectRatio="none" role="img" aria-label="实时网络流量曲线"><path id="downloadPath" class="download-line"/><path id="uploadPath" class="upload-line"/></svg></div><div class="chart-foot"><span>最近 60 次采样</span><span id="sample">等待采样…</span></div></section>
+<section class="panel" id="path-diagnostic">
+ <div class="panel-head"><div><h2>网络路径与大内网诊断</h2><p>逐跳 TTL 探测、网关识别与 CGNAT 线索分析</p></div><span class="live">按需检测</span></div>
+ <div class="path-controls">
+  <label>目标域名 / IPv4<input id="path-target" value="1.1.1.1" maxlength="253" placeholder="1.1.1.1 或 example.com"></label>
+  <label>最大跳数<select id="path-max-hops"><option value="5">5 跳</option><option value="8">8 跳</option><option value="12" selected>12 跳</option><option value="20">20 跳</option></select></label>
+  <button id="path-run" type="button">开始路径检测</button>
+ </div>
+ <label class="asn-optin"><input id="asn-optin" type="checkbox"> 查询公网节点 ASN / 网络归属（可选）</label><small class="path-note">隐私说明：勾选后，仅将响应的公网节点 IP 发送至 BGPView 查询网络归属；查询默认关闭，内网和共享地址不会发送。</small>
+ <small id="path-status" class="path-note" role="status">检测仅发送 ICMP TTL 探测包；部分路由器会屏蔽探测响应，超时不代表链路中断。</small>
+ <div id="path-summary" class="path-summary" hidden></div>
+ <div class="table-wrap"><table><thead><tr><th>跳数</th><th>节点 IP</th><th>反向 DNS / 节点名称</th><th>ASN / 网络归属</th><th>网络类型</th><th>状态</th><th>延迟</th></tr></thead><tbody id="path-hops"><tr><td colspan="7">尚未运行检测</td></tr></tbody></table></div>
+ <div id="path-guidance" class="path-note">路径超过 5 跳或 7 跳只代表路径较长/复杂，不直接判定端口转发失败。确认 CGNAT 需要核对路由器 WAN IPv4、公网出口 IPv4 和运营商地址段。</div>
+ <div class="dualstack-tools"><button id="dualstack-run" type="button" class="secondary">检测公网 IPv4 / IPv6</button><small id="dualstack-status" class="path-note" role="status">检测本机与路由器 WAN 的双栈状态；公网地址查询会访问 IP 回显服务。</small><div id="dualstack-result" class="path-summary" hidden></div></div>
+ <div class="path-ipv6"><b>IPv6 公网连通性与穿透</b><p>若确认 IPv4 处于 CGNAT，优先检查是否获得全球单播 IPv6 地址及运营商 IPv6 入站策略。具备 IPv6 并不自动代表可被公网访问，仍需配置 IPv6 防火墙放行、DNS AAAA 记录并从外网验证。</p></div>
+</section>
+<section class="panel" id="network"><div class="panel-head"><div><h2>网络接口</h2><p>设备网卡累计流量</p></div></div><div class="table-wrap"><table><thead><tr><th>接口</th><th>接收</th><th>发送</th><th>状态</th></tr></thead><tbody id="interfaces"><tr><td colspan="4">等待设备数据…</td></tr></tbody></table></div></section>
+<section class="panel" id="network-admin">
+ <div class="panel-head"><div><h2>DHCP / DNS 管理</h2><p>通过路由器原生 rpcd 会话管理网络配置</p></div><span class="live">受认证保护</span></div>
+ <div class="admin-login" id="admin-login">
+  <label>路由器管理员账号<input id="admin-user" autocomplete="username" value="root"></label>
+  <label>管理员密码<input id="admin-password" type="password" autocomplete="current-password"></label>
+  <button id="admin-login-btn" type="button">登录管理</button>
+  <small id="admin-message" role="status">请使用路由器本机管理账号登录。密码不会保存。</small>
+ </div>
+ <div id="admin-workspace" hidden>
+  <div class="admin-toolbar"><b>已认证</b><button id="admin-logout" type="button" class="secondary">退出登录</button><button id="admin-refresh" type="button" class="secondary">刷新配置</button></div>
+  <div class="admin-grid">
+   <div class="admin-card"><h3>静态 DHCP 地址绑定</h3><label>设备名称<input id="lease-name" maxlength="63" placeholder="nas"></label><label>MAC 地址<input id="lease-mac" placeholder="AA:BB:CC:DD:EE:FF"></label><label>固定 IPv4 地址<input id="lease-ip" placeholder="192.168.1.20"></label><button id="lease-add" type="button">添加绑定</button><div id="lease-list" class="admin-list"></div><h4>当前动态租约</h4><div id="dynamic-leases" class="admin-list">登录后读取</div></div>
+   <div class="admin-card"><h3>DNS 上游服务器</h3><p>每行一个上游地址，可填写 IP 或 dnsmasq 支持的 server 格式</p><textarea id="dns-upstreams" rows="5" placeholder="1.1.1.1&#10;9.9.9.9"></textarea><button id="dns-save" type="button">保存 DNS 上游</button><small id="dns-current"></small></div>
+  </div>
+  <div class="admin-grid">
+   <div class="admin-card"><h3>DNS 缓存与自定义解析</h3><label>DNS 缓存容量<input id="dns-cache-size" type="number" min="0" max="100000" value="1000"></label><button id="dns-cache-save" type="button">保存缓存容量</button><label>域名<input id="dns-record-name" placeholder="nas.home"></label><label>解析 IPv4<input id="dns-record-ip" placeholder="192.168.1.10"></label><button id="dns-record-add" type="button">添加自定义解析</button></div>
+   <div class="admin-card"><h3>IPv6 / RA / DHCPv6</h3><label>LAN 网络接口名<input id="ipv6-interface" placeholder="lan" value="lan"></label><label>RA 模式<select id="ipv6-ra"><option value="server">server</option><option value="hybrid">hybrid</option><option value="relay">relay</option><option value="disabled">disabled</option></select></label><label>DHCPv6 模式<select id="ipv6-dhcpv6"><option value="server">server</option><option value="relay">relay</option><option value="disabled">disabled</option></select></label><label>NDP 模式<select id="ipv6-ndp"><option value="disabled">disabled</option><option value="server">server</option><option value="relay">relay</option></select></label><label>RA 管理标志<select id="ipv6-management"><option value="1">1 · Managed</option><option value="0">0 · SLAAC</option><option value="2">2 · Other config</option></select></label><label><input id="ipv6-slaac" type="checkbox" checked> 启用 SLAAC</label><button id="ipv6-save" type="button">保存 IPv6 配置</button></div>
+  </div>
+  <div class="admin-grid">
+   <div class="admin-card"><h3>VLAN / 网桥 / 端口隔离</h3><label>网桥设备名<input id="vlan-device" placeholder="br-lan" value="br-lan"></label><label>VLAN ID<input id="vlan-id" type="number" min="1" max="4094" placeholder="10"></label><label>端口列表（每行一个，如 lan1:u*）<textarea id="vlan-ports" rows="3" placeholder="lan1:u*&#10;lan2:t"></textarea></label><button id="vlan-add" type="button">添加 Bridge VLAN</button><label>隔离端口名<input id="isolation-port" placeholder="lan2"></label><label><input id="isolation-enabled" type="checkbox"> 启用端口隔离</label><button id="isolation-save" type="button">保存端口隔离</button></div>
+   <div class="admin-card"><h3>WireGuard / OpenVPN</h3><h4>WireGuard 接口</h4><label>接口名<input id="wg-name" placeholder="wg0"></label><label>私钥（仅提交给本机路由器）<input id="wg-private-key" type="password" autocomplete="off"></label><label>接口地址（CIDR，可多行）<textarea id="wg-addresses" rows="2" placeholder="10.8.0.1/24"></textarea></label><label>监听端口<input id="wg-listen-port" type="number" min="1" max="65535" placeholder="51820"></label><button id="wg-create" type="button">创建 WireGuard 接口</button><h4>WireGuard Peer</h4><label>接口名<input id="wg-peer-interface" placeholder="wg0"></label><label>Peer 公钥<input id="wg-peer-public-key" type="text" autocomplete="off"></label><label>Allowed IPs（CIDR）<textarea id="wg-peer-allowed-ips" rows="2" placeholder="10.8.0.2/32"></textarea></label><label>Endpoint 主机<input id="wg-peer-host" placeholder="vpn.example.com"></label><label>Endpoint 端口<input id="wg-peer-port" type="number" min="1" max="65535" placeholder="51820"></label><label>Keepalive 秒<input id="wg-peer-keepalive" type="number" min="0" max="65535" value="25"></label><button id="wg-peer-add" type="button">添加 WireGuard Peer</button><h4>OpenVPN 实例</h4><label>实例名<input id="openvpn-name" placeholder="client"></label><label>配置文件路径<input id="openvpn-config" placeholder="/etc/openvpn/client.conf"></label><label><input id="openvpn-enabled" type="checkbox"> 启用 OpenVPN 实例</label><button id="openvpn-add" type="button">添加 OpenVPN 实例</button></div>
+  </div>
+  <div class="admin-grid">
+   <div class="admin-card"><h3>防火墙 / NAT / 端口转发</h3><label>防火墙区域（NAT）<input id="nat-zone" placeholder="wan" value="wan"></label><label><input id="nat-enabled" type="checkbox" checked> 启用 IPv4 Masquerading</label><button id="nat-save" type="button">保存 NAT 设置</button><h4>端口转发（DNAT）</h4><label>规则名称<input id="redirect-name" placeholder="nas-web"></label><label>来源区域<input id="redirect-src" value="wan"></label><label>目标区域<input id="redirect-dest" value="lan"></label><label>外部端口<input id="redirect-src-port" type="number" min="1" max="65535"></label><label>内网目标 IPv4<input id="redirect-dest-ip" placeholder="192.168.1.10"></label><label>内网目标端口<input id="redirect-dest-port" type="number" min="1" max="65535"></label><label>协议<select id="redirect-proto"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="tcp udp">TCP + UDP</option></select></label><button id="firewall-redirect-add" type="button">添加端口转发</button></div>
+   <div class="admin-card"><h3>防火墙访问规则</h3><label>规则名称<input id="rule-name" placeholder="allow-web"></label><label>来源区域<input id="rule-src" placeholder="lan"></label><label>目标区域（可选）<input id="rule-dest" placeholder="wan"></label><label>目标端口（可选）<input id="rule-dest-port" type="number" min="1" max="65535"></label><label>协议<select id="rule-proto"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="tcp udp">TCP + UDP</option><option value="icmp">ICMP</option><option value="all">全部</option></select></label><label>动作<select id="rule-target"><option value="ACCEPT">ACCEPT</option><option value="REJECT">REJECT</option><option value="DROP">DROP</option></select></label><button id="firewall-rule-add" type="button">添加防火墙规则</button></div>
+  </div>
+  <div class="admin-card"><b>网络模块操作状态</b><small id="network-module-message" role="status">配置修改只会暂存；检查无误后，再使用下方的 60 秒回滚保护应用。</small></div>
+  <div class="admin-card"><h3>应用配置</h3><p>提交前会显示提示。应用网络变更可能导致当前管理连接短暂中断。</p><button id="admin-apply" type="button">应用已暂存配置（60 秒回滚保护）</button> <button id="admin-confirm" type="button" class="secondary" hidden>确认网络正常</button><small id="admin-apply-msg"></small></div>
+ </div>
+</section><footer>SuSu Router OS · 数据仅在本机读取 · <span id="updated">尚未更新</span></footer><section class="panel" id="webguard">
+ <div class="panel-head"><div><h2>网址安全拦截</h2><p>钓鱼、恶意软件、诈骗与高风险域名 DNS 阻断</p></div><span class="live" id="webguard-state">正在读取</span></div>
+ <div class="stats">
+  <article class="stat"><label>已拦截域名</label><strong id="webguard-count">--</strong><small>域名及其子域名</small></article>
+  <article class="stat"><label>URLhaus 情报</label><strong id="webguard-urlhaus">--</strong><small>恶意软件 / 恶意 URL 主机</small></article>
+  <article class="stat"><label>OpenPhish 情报</label><strong id="webguard-phish">--</strong><small>钓鱼网站域名</small></article>
+  <article class="stat"><label>最近更新</label><strong id="webguard-updated">--</strong><small>威胁情报更新时间</small></article>
+ </div>
+ <p id="webguard-note" class="path-note" role="status">DNS 层拦截会对命中域名及其子域名返回 0.0.0.0 / ::。请让终端使用本路由器 DNS；DoH、DoT、VPN 或直接 IP 访问可能绕过 DNS 拦截。</p>
+</section>
+</main><script src="admin-api.js"></script><script src="dhcp-dns.js"></script><script src="network-modules.js"></script><script src="app.js"></script></body></html>
