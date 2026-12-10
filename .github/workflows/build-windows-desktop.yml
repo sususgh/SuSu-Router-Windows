@@ -2,7 +2,7 @@ name: Build Windows desktop installer
 
 on:
   push:
-    branches: [windows-soft-router]
+    branches: [main]
     paths:
       - "windows/**"
       - "ui/quickstart/**"
