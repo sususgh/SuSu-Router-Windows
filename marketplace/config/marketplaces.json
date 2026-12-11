@@ -7,7 +7,10 @@
       "channel": "official",
       "catalog": "../catalogs/official/index.json",
       "trust_policy": "official-pinned-ed25519",
-      "enabled": true
+      "enabled": true,
+      "visible": true,
+      "installation_enabled": false,
+      "trusted_key_set": null
     },
     {
       "id": "community",
@@ -15,7 +18,10 @@
       "channel": "community",
       "catalog": "../catalogs/community/index.json",
       "trust_policy": "community-pinned-ed25519",
-      "enabled": true
+      "enabled": true,
+      "visible": true,
+      "installation_enabled": false,
+      "trusted_key_set": null
     }
   ],
   "installation_policy": {
@@ -25,6 +31,8 @@
     "require_openwrt_compatibility": true,
     "require_explicit_permission_consent": true,
     "allow_unsigned_plugins": false,
-    "allow_unknown_signing_keys": false
+    "allow_unknown_signing_keys": false,
+    "installation_enabled": false,
+    "disabled_reason": "Installation remains disabled until trusted public keys, signature verification, and the authenticated OpenWrt package bridge are implemented and tested."
   }
 }
