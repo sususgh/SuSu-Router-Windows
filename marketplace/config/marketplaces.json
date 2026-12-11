@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "marketplaces": [
+    {
+      "id": "official",
+      "display_name": "Official Plugin Market",
+      "channel": "official",
+      "catalog": "../catalogs/official/index.json",
+      "trust_policy": "official-pinned-ed25519",
+      "enabled": true
+    },
+    {
+      "id": "community",
+      "display_name": "Community Plugin Market",
+      "channel": "community",
+      "catalog": "../catalogs/community/index.json",
+      "trust_policy": "community-pinned-ed25519",
+      "enabled": true
+    }
+  ],
+  "installation_policy": {
+    "require_valid_catalog_signature": true,
+    "require_valid_artifact_signature": true,
+    "require_sha256_match": true,
+    "require_openwrt_compatibility": true,
+    "require_explicit_permission_consent": true,
+    "allow_unsigned_plugins": false,
+    "allow_unknown_signing_keys": false
+  }
+}
