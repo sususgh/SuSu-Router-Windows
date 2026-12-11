@@ -1,0 +1,11 @@
+Simplified Chinese translation for Inno Setup.
+
+Copyright (c) 2019 - 2020 kirakira.
+Maintainer credited in the upstream translation: Zhenghan Yang (Kira), 847320916@qq.com.
+
+Original translation project:
+https://github.com/kira-96/Inno-Setup-Chinese-Simplified-Translation
+
+The translation is distributed under the MIT License. See LICENSE-ChineseSimplified.txt.
+The language file was sourced from jrsoftware/issrc tag is-6_7_4:
+https://github.com/jrsoftware/issrc/blob/is-6_7_4/Files/Languages/Unofficial/ChineseSimplified.isl
