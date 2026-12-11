@@ -133,10 +133,22 @@ jobs:
           $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $iscc) { throw 'ISCC.exe was not found after installing Inno Setup 6.7.4.' }
 
-          $version = (Get-Item $iscc).VersionInfo.ProductVersion
-          if ($version -notmatch '^6\.7\.4') { throw "Unexpected Inno Setup compiler version: $version" }
+          $uninstallKeys = @(
+            'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
+            'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1'
+          )
+          $installedVersion = $null
+          foreach ($key in $uninstallKeys) {
+            if (Test-Path $key) {
+              $installedVersion = (Get-ItemProperty -Path $key -Name DisplayVersion -ErrorAction Stop).DisplayVersion
+              if ($installedVersion) { break }
+            }
+          }
+          if ($installedVersion -ne '6.7.4') {
+            throw "Unexpected Inno Setup installed version: $installedVersion (expected 6.7.4)."
+          }
           "ISCC_EXE=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host "Verified ISCC: $iscc (version $version)"
+          Write-Host "Verified ISCC: $iscc (installed version $installedVersion)"
 
       - name: Download and verify WebView2 Evergreen Runtime bootstrapper
         shell: pwsh
