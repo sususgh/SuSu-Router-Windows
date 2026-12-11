@@ -13,8 +13,12 @@ An independent Windows 10/11 desktop soft-router application.
 
 - `windows/SuSuRouter.Desktop/` — WPF desktop application and network diagnostics.
 - `windows/installer/` — Inno Setup installer definition.
-- `docs/` — Windows design, diagnostics, IPv6 validation, and host-continuity test plans.
+- `docs/` — Windows design, diagnostics, IPv6 validation, host-continuity test plans, and installation guidance.
 - `.github/workflows/` — Windows build and runner-allocation diagnostic workflows.
+
+## Installation
+
+See the [Windows 10/11 installation guide](docs/INSTALL-WINDOWS.md) for download, ZIP-versus-EXE handling, administrator startup, WebView2 installation, and log collection.
 
 ## Current implementation status
 

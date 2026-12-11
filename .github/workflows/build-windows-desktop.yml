@@ -6,6 +6,16 @@ on:
     paths:
       - "windows/**"
       - "ui/quickstart/**"
+      - "docs/**"
+      - "README.md"
+      - ".github/workflows/build-windows-desktop.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "windows/**"
+      - "ui/quickstart/**"
+      - "docs/**"
+      - "README.md"
       - ".github/workflows/build-windows-desktop.yml"
   workflow_dispatch:
 
@@ -46,6 +56,8 @@ jobs:
             "windows/SuSuRouter.Desktop/App.xaml",
             "windows/SuSuRouter.Desktop/MainWindow.xaml",
             "windows/installer/SuSu-Router.iss",
+            "windows/installer/ChineseSimplified.isl",
+            "windows/installer/LICENSE-ChineseSimplified.txt",
             "ui/quickstart/index.html"
           )
           foreach ($file in $required) {
@@ -70,33 +82,109 @@ jobs:
           Get-ChildItem windows/publish | Select-Object Name,Length
           Get-FileHash windows/publish/SuSu-Router.exe -Algorithm SHA256
 
-      - name: Install Inno Setup
+      # Publish the portable app before installer tooling so it remains downloadable
+      # even if the Inno Setup installation or installer compilation fails.
+      - name: Package portable desktop app
         shell: pwsh
         run: |
-          choco install innosetup --yes --no-progress
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found at $iscc" }
-          & $iscc /?
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compiler self-check failed." }
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          $zip = "artifacts/SuSu-Router-Desktop-win-x64.zip"
+          Compress-Archive -Path "windows/publish/*" -DestinationPath $zip -CompressionLevel Optimal -Force
+          $artifact = Get-Item $zip
+          if ($artifact.Length -lt 1000000) { throw "Portable ZIP looks incomplete ($($artifact.Length) bytes)." }
+          Get-FileHash $zip -Algorithm SHA256
+
+      - name: Upload portable desktop app
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuSu-Router-Desktop-win-x64-portable
+          path: artifacts/SuSu-Router-Desktop-win-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Install Inno Setup 6.7.4 from official GitHub Release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
+          $uri = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe'
+          $expectedSha256 = 'A549929319F9120716677C685535CA4671E4B937B5FDC87E2585F32D8EB30E8C'
+          Invoke-WebRequest -Uri $uri -OutFile $installer
+
+          $actualSha256 = (Get-FileHash $installer -Algorithm SHA256).Hash
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "Inno Setup SHA256 mismatch. Expected $expectedSha256, got $actualSha256."
+          }
+
+          $signature = Get-AuthenticodeSignature -FilePath $installer
+          if ($signature.Status -ne 'Valid') {
+            throw "Inno Setup Authenticode signature is not valid: $($signature.Status)."
+          }
+          if ($signature.SignerCertificate.Subject -notmatch 'CN=Pyrsys B\\.V\\.') {
+            throw "Unexpected Inno Setup signer: $($signature.SignerCertificate.Subject)"
+          }
+
+          $process = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Inno Setup installer exited with code $($process.ExitCode)."
+          }
+
+          $candidates = @(
+            "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe",
+            "$env:ProgramFiles\\Inno Setup 6\\ISCC.exe"
+          )
+          $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw 'ISCC.exe was not found after installing Inno Setup 6.7.4.' }
+
+          $uninstallKeys = @(
+            'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Inno Setup 6_is1',
+            'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Inno Setup 6_is1'
+          )
+          $installedVersion = $null
+          foreach ($key in $uninstallKeys) {
+            if (Test-Path $key) {
+              $installedVersion = (Get-ItemProperty -Path $key -Name DisplayVersion -ErrorAction Stop).DisplayVersion
+              if ($installedVersion) { break }
+            }
+          }
+          if ($installedVersion -ne '6.7.4') {
+            throw "Unexpected Inno Setup installed version: $installedVersion (expected 6.7.4)."
+          }
+          "ISCC_EXE=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Verified ISCC: $iscc (installed version $installedVersion)"
 
       - name: Download and verify WebView2 Evergreen Runtime bootstrapper
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           $destination = "windows/WebView2RuntimeInstallerX64.exe"
           Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile $destination
           $file = Get-Item $destination
           if ($file.Length -lt 1000000) { throw "WebView2 bootstrapper download looks incomplete ($($file.Length) bytes)." }
-          Write-Host "Downloaded WebView2 bootstrapper: $($file.Length) bytes"
+          $signature = Get-AuthenticodeSignature -FilePath $destination
+          if ($signature.Status -ne 'Valid') { throw "WebView2 bootstrapper signature is not valid: $($signature.Status)." }
+          Write-Host "Downloaded and signature-verified WebView2 bootstrapper: $($file.Length) bytes"
 
       - name: Build Windows installer
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force artifacts | Out-Null
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          & $iscc /Qp windows/installer/SuSu-Router.iss
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
-          if (-not (Test-Path "artifacts/SuSu-Router-Setup.exe")) { throw "Installer output was not created." }
-          Get-FileHash artifacts/SuSu-Router-Setup.exe -Algorithm SHA256
+          Push-Location 'windows/installer'
+          try {
+            & $env:ISCC_EXE /Qp 'SuSu-Router.iss'
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+          }
+          finally {
+            Pop-Location
+          }
+
+          $setup = "artifacts/SuSu-Router-Setup.exe"
+          if (-not (Test-Path $setup)) { throw "Installer output was not created: $setup" }
+          $setupFile = Get-Item $setup
+          if ($setupFile.Length -lt 1000000) { throw "Installer output looks incomplete ($($setupFile.Length) bytes)." }
+          Get-FileHash $setup -Algorithm SHA256
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
