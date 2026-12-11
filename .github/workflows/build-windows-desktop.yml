@@ -6,12 +6,16 @@ on:
     paths:
       - "windows/**"
       - "ui/quickstart/**"
+      - "docs/**"
+      - "README.md"
       - ".github/workflows/build-windows-desktop.yml"
   pull_request:
     branches: [main]
     paths:
       - "windows/**"
       - "ui/quickstart/**"
+      - "docs/**"
+      - "README.md"
       - ".github/workflows/build-windows-desktop.yml"
   workflow_dispatch:
 
@@ -117,7 +121,7 @@ jobs:
           if ($signature.Status -ne 'Valid') {
             throw "Inno Setup Authenticode signature is not valid: $($signature.Status)."
           }
-          if ($signature.SignerCertificate.Subject -notmatch 'CN=Pyrsys B\.V\.') {
+          if ($signature.SignerCertificate.Subject -notmatch 'CN=Pyrsys B\\.V\\.') {
             throw "Unexpected Inno Setup signer: $($signature.SignerCertificate.Subject)"
           }
 
@@ -127,15 +131,15 @@ jobs:
           }
 
           $candidates = @(
-            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+            "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe",
+            "$env:ProgramFiles\\Inno Setup 6\\ISCC.exe"
           )
           $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $iscc) { throw 'ISCC.exe was not found after installing Inno Setup 6.7.4.' }
 
           $uninstallKeys = @(
-            'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
-            'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1'
+            'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Inno Setup 6_is1',
+            'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Inno Setup 6_is1'
           )
           $installedVersion = $null
           foreach ($key in $uninstallKeys) {
