@@ -334,3 +334,26 @@ async function pollWebGuard() {
 }
 pollWebGuard();
 setInterval(pollWebGuard, 60000);
+
+async function pollNetGuard() {
+  const state = $('netguard-state');
+  if (!state) return;
+  try {
+    const response = await fetch('/cgi-bin/susu-netguard-status', {cache:'no-store', credentials:'same-origin'});
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    $('netguard-state').textContent = data.enabled ? (data.rules_present ? '防护运行中' : '规则未加载') : '防护未启用';
+    $('netguard-drops').textContent = Number(data.dropped_packets || 0).toLocaleString();
+    $('netguard-profile').textContent = data.profile === 'emergency' ? 'B 方案' : data.profile === 'normal' ? '普通' : '关闭';
+    $('netguard-wan').textContent = data.wan_device || '尚未配置';
+    $('netguard-geo').textContent = data.geoip === 'ready' ? '已启用' : '未启用';
+    $('netguard-note').textContent = data.enabled
+      ? '已读取路由器真实 nftables 计数。当前版本按 WAN 总速率限流，可能影响突发正常流量；B 方案需管理员显式切换。全球地图需后续接入 GeoIP 数据库和来源事件采集。'
+      : 'NetGuard 默认关闭。管理员需先配置准确的 WAN 三层设备名并评估阈值，再启用防护。';
+  } catch (error) {
+    $('netguard-state').textContent = '状态暂不可用';
+    $('netguard-note').textContent = '无法读取 NetGuard 状态：' + error.message;
+  }
+}
+pollNetGuard();
+setInterval(pollNetGuard, 10000);
