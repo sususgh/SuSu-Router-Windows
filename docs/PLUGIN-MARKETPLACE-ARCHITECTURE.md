@@ -18,7 +18,7 @@ They share a client and package lifecycle engine, but they MUST NOT share publis
 - `marketplace/catalogs/official/index.json`: official catalog bootstrap (initially empty).
 - `marketplace/catalogs/community/index.json`: community catalog bootstrap (initially empty).
 
-Catalogs are data, not executable code. A catalog entry never grants permission to execute its payload.
+Catalogs are data, not executable code. A catalog entry never grants permission to execute its payload. The bootstrap catalogs are explicitly marked `uninitialized`; both market destinations may be visible in the UI, but installation is disabled until trusted public keys, a working signature verifier, and the authenticated OpenWrt package bridge are implemented and tested. No signing keys are provisioned in this repository.
 
 ## Trust and signature model
 
