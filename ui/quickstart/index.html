@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SuSu Router OS</title><link rel="stylesheet" href="style.css"></head><body>
-<aside class="sidebar"><div class="brand"><span class="brand-mark">S</span><div><b>SuSu Router OS</b><small>Network Control Center</small></div></div><nav><a class="active" href="#overview">总览</a><a href="#traffic">流量监控</a><a href="#path-diagnostic">路径诊断</a><a href="#webguard">网址安全拦截</a><a href="#network">网络接口</a><a href="#system">系统状态</a><a href="#network-admin">网络管理</a></nav><div class="side-foot">本地管理 · 隐私优先</div></aside>
+<aside class="sidebar"><div class="brand"><span class="brand-mark">S</span><div><b>SuSu Router OS</b><small>Network Control Center</small></div></div><nav><a class="active" href="#overview">总览</a><a href="#traffic">流量监控</a><a href="#satellite-wan">卫星网络</a><a href="#path-diagnostic">路径诊断</a><a href="#webguard">网址安全拦截</a><a href="#netguard">攻击监控</a><a href="#plugin-marketplace">插件市场</a><a href="#netguard">攻击监控</a><a href="#network">网络接口</a><a href="#system">系统状态</a><a href="#network-admin">网络管理</a></nav><div class="side-foot">本地管理 · 隐私优先</div></aside>
 <main><header><div><small>控制台 / 仪表盘</small><h1>系统总览</h1></div><div class="online"><i></i><span id="connection">正在连接设备</span></div></header>
 <section class="stats"><article class="stat"><label>实时下载</label><strong id="download">--</strong><small>接收速率</small></article><article class="stat"><label>实时上传</label><strong id="upload">--</strong><small>发送速率</small></article><article class="stat"><label>内存使用</label><strong id="memory">--</strong><small id="memory-detail">等待设备数据</small></article><article class="stat"><label>运行时间</label><strong id="uptime">--</strong><small>系统持续运行</small></article></section>
 <section class="panel" id="traffic"><div class="panel-head"><div><h2>网络流量</h2><p>实时上传与下载速率</p></div><span class="live"><i></i> LIVE</span></div><div class="legend"><span><i class="down"></i>下载</span><span><i class="up"></i>上传</span><select id="iface"><option value="">自动选择接口</option></select></div><div class="chart"><div class="axis"><span id="maxrate">速率</span><span>0</span></div><svg id="chart" viewBox="0 0 900 230" preserveAspectRatio="none" role="img" aria-label="实时网络流量曲线"><path id="downloadPath" class="download-line"/><path id="uploadPath" class="upload-line"/></svg></div><div class="chart-foot"><span>最近 60 次采样</span><span id="sample">等待采样…</span></div></section>
@@ -49,7 +49,45 @@
   <div class="admin-card"><b>网络模块操作状态</b><small id="network-module-message" role="status">配置修改只会暂存；检查无误后，再使用下方的 60 秒回滚保护应用。</small></div>
   <div class="admin-card"><h3>应用配置</h3><p>提交前会显示提示。应用网络变更可能导致当前管理连接短暂中断。</p><button id="admin-apply" type="button">应用已暂存配置（60 秒回滚保护）</button> <button id="admin-confirm" type="button" class="secondary" hidden>确认网络正常</button><small id="admin-apply-msg"></small></div>
  </div>
-</section><footer>SuSu Router OS · 数据仅在本机读取 · <span id="updated">尚未更新</span></footer><section class="panel" id="webguard">
+</section><section class="panel" id="susu-sos-radio">
+ <div class="panel-head"><div><h2>SuSu SOS 离线无线电</h2><p>无互联网紧急求救概念与兼容硬件推荐</p></div><span class="live">方案说明</span></div>
+ <div class="stats">
+  <article class="stat"><label>首选双向设备</label><strong>USB LoRa</strong><small>需发送端与接收端兼容</small></article>
+  <article class="stat"><label>推荐研究频段</label><strong>868 MHz</strong><small>仅限符合当地法规的设备配置</small></article>
+  <article class="stat"><label>辅助接收</label><strong>USB SDR</strong><small>常见 RTL-SDR 仅接收，不可发射</small></article>
+  <article class="stat"><label>现有 Wi-Fi 网卡</label><strong>本地数据</strong><small>不是通用无线电摩斯发射器</small></article>
+ </div>
+ <div class="path-ipv6"><b>SOS / 摩斯电码</b><p><strong>... --- ...</strong> · 发送端可在获得有效 GPS/GNSS 定位并经用户明确确认后，将坐标编码为摩斯电码。没有有效定位时只发送 SOS，不推测或暗中发送位置。</p></div>
+ <p class="path-note">重要：此处为公开功能规划与硬件建议，尚未实现无线驱动、收发协议或实机验证。发射前必须核实所在国家的频段、功率、占空比、设备认证及许可要求；无线电 SOS 不保证有人接收，也不替代当地官方紧急电话。</p>
+ <p><a href="../../docs/SOS-OFFLINE-RADIO.md">查看完整硬件与安全说明</a></p>
+</section>
+<section class="panel" id="satellite-wan">
+ <div class="panel-head"><div><h2>卫星网络接入</h2><p>Satellite WAN · 卫星宽带终端接入与 WAN 优先级</p></div><span class="live">方案规划</span></div>
+ <div class="stats">
+  <article class="stat"><label>卫星 WAN 状态</label><strong id="satwan-state">正在读取</strong><small>netifd 实时状态</small></article>
+  <article class="stat"><label>接入设备</label><strong id="satwan-device">未配置</strong><small>专用 Ethernet / USB 网卡</small></article>
+  <article class="stat"><label>IPv4 地址</label><strong id="satwan-ipv4">--</strong><small>DHCP 租约</small></article>
+  <article class="stat"><label>IPv6 地址</label><strong id="satwan-ipv6">--</strong><small>DHCPv6（可选）</small></article>
+ </div>
+ <div class="path-ipv6"><b>推荐连接拓扑</b><p>卫星天线 → 认证卫星宽带终端 / 调制解调器 → Ethernet → 专用 WAN 网卡 → SuSu Router OS</p></div>
+ <p class="path-note">设备路由优先级（metric）：<strong id="satwan-metric">--</strong>。系统发现的网络接口：<span id="satwan-devices">正在读取…</span></p>
+ <p id="satwan-note" class="path-note" role="status">正在读取卫星 WAN 状态…</p>
+ <p class="path-note">启用方式：先将卫星终端接到未被 LAN/WAN 使用的专用网卡，再在路由器本地执行：<code>uci set susu-satellite-wan.main.device='设备名'; uci set susu-satellite-wan.main.enabled='1'; uci commit susu-satellite-wan; /etc/init.d/susu-satellite-wan restart</code>。默认关闭，不会自动接管现有接口。</p>
+ <p class="path-note">户户通等卫星电视机顶盒主要接收单向电视广播。后部升级口不能默认视为 USB 网卡或卫星互联网回传接口；DVB 电视数据流也不会自动变成双向互联网。请勿向未知升级接口供电或注入信号。</p>
+ <p><a href="../../docs/SATELLITE-WAN-INTEGRATION.md">查看卫星 WAN 接入技术说明</a></p>
+</section>
+<footer>SuSu Router OS · 数据仅在本机读取 · <span id="updated">尚未更新</span></footer>
+<section class="panel" id="plugin-marketplace">
+ <div class="panel-head"><div><h2>SuSu 插件市场</h2><p>按发布来源与稳定性分类浏览插件</p></div><span class="live" data-plugin-status>正在加载目录…</span></div>
+ <div class="plugin-tabs" role="group" aria-label="插件分类">
+  <button type="button" class="active" data-plugin-category="official" aria-pressed="true">官方插件</button>
+  <button type="button" data-plugin-category="community" aria-pressed="false">社区插件</button>
+  <button type="button" data-plugin-category="experimental" aria-pressed="false">实验插件</button>
+ </div>
+ <p class="path-note" data-plugin-description>官方插件由项目维护；社区插件需审核发布者与签名；实验插件不进入稳定安装源。</p>
+ <div class="plugin-list" data-plugin-list><div class="plugin-empty">正在读取可信插件目录…</div></div>
+ <p class="path-note">安全说明：当前版本提供分类目录和插件信息展示。实际安装、更新与卸载仍由设备端受信任的软件包管理器执行；本页面不会运行目录中的任意脚本，也不会伪装成已安装。</p>
+</section><section class="panel" id="webguard">
  <div class="panel-head"><div><h2>网址安全拦截</h2><p>钓鱼、恶意软件、诈骗与高风险域名 DNS 阻断</p></div><span class="live" id="webguard-state">正在读取</span></div>
  <div class="stats">
   <article class="stat"><label>已拦截域名</label><strong id="webguard-count">--</strong><small>域名及其子域名</small></article>
@@ -59,4 +97,4 @@
  </div>
  <p id="webguard-note" class="path-note" role="status">DNS 层拦截会对命中域名及其子域名返回 0.0.0.0 / ::。请让终端使用本路由器 DNS；DoH、DoT、VPN 或直接 IP 访问可能绕过 DNS 拦截。</p>
 </section>
-</main><script src="admin-api.js"></script><script src="dhcp-dns.js"></script><script src="network-modules.js"></script><script src="app.js"></script></body></html>
+<section class="panel" id="netguard"><div class="panel-head"><div><h2>网络攻击监控</h2><p>WAN 防护规则与实时丢弃计数</p></div><span class="live" id="netguard-state">读取状态中</span></div><div class="stats"><article class="stat"><label>累计丢弃数据包</label><strong id="netguard-drops">--</strong><small>nftables 规则计数</small></article><article class="stat"><label>防护策略</label><strong id="netguard-profile">--</strong><small>普通 / B 方案</small></article><article class="stat"><label>WAN 接口</label><strong id="netguard-wan">--</strong><small>管理员明确配置</small></article><article class="stat"><label>全球来源地图</label><strong id="netguard-geo">未启用</strong><small>GeoIP 数据与事件采集尚未接入</small></article></div><p id="netguard-note" class="path-note" role="status">当前页面只显示真实 nftables 丢弃计数。没有 GeoIP 事件数据时不会绘制虚构攻击来源。若上游链路已被流量塞满，需要运营商或云端清洗。</p></section></main><script src="admin-api.js"></script><script src="dhcp-dns.js"></script><script src="network-modules.js"></script><script src="app.js"></script><script src="plugin-marketplace.js"></script><script src="satellite-wan.js"></script></body></html>
