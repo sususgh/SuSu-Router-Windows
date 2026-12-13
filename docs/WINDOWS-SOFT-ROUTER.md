@@ -25,6 +25,10 @@ The Windows branch must use the **same graphical interface as the main branch**.
 
 **Acceptance:** compare the Windows app dashboard with the current `main` dashboard at the same viewport and state. The structure, visual appearance, chart placement, and interaction behavior must match; only host window chrome and genuinely platform-specific integration may differ.
 
+## Windows logon startup
+
+The desktop shell exposes a per-user startup toggle. When enabled, it registers the installed executable under the current user's Windows Run key and launches the dashboard after that user signs in. It does not install a boot-time service, does not run before interactive sign-in, and does not automatically enable forwarding. Persistent router operation across sign-out or dashboard exit requires the separate privileged forwarding service described in the architecture below.
+
 ## Operating modes
 
 ### 1. Full soft-router mode
