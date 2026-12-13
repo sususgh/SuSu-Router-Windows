@@ -105,6 +105,9 @@ public sealed class Ip2LocationDatabaseManager
             foreach (var package in Packages)
                 ValidateDatabase(Path.Combine(staging, package.TargetName), package.IsAsn, package.IsIpv6);
 
+            // Close memory-mapped readers before replacing their files on Windows.
+            AsnLookup.ReleaseDatabaseReadersForUpdate();
+
             // Stage and validate all four packages first; keep rollback copies while installing.
             foreach (var package in Packages)
             {
