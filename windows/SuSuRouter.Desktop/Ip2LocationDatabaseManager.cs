@@ -14,6 +14,7 @@ public sealed class Ip2LocationDatabaseManager
     private const string GeoDirectory = "geoip";
     private const int MaxArchiveBytes = 256 * 1024 * 1024;
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("SuSuRouter/IP2Location/token/v1");
+    private static readonly SemaphoreSlim UpdateGate = new(1, 1);
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = true })
     {
         Timeout = TimeSpan.FromMinutes(3)
@@ -49,7 +50,38 @@ public sealed class Ip2LocationDatabaseManager
         else File.Move(temp, TokenPath);
     }
 
+    public async Task<object> UpdateIfDueAsync(CancellationToken cancellationToken)
+    {
+        if (!HasSavedToken)
+            return new { status = "skipped_no_token", message = "未保存下载令牌，自动更新未启用。" };
+
+        var refreshAfter = DateTime.UtcNow - TimeSpan.FromDays(20);
+        var due = Packages.Any(package =>
+        {
+            var path = Path.Combine(DatabaseDirectory, package.TargetName);
+            return !File.Exists(path) || File.GetLastWriteTimeUtc(path) < refreshAfter;
+        });
+
+        if (!due)
+            return new { status = "up_to_date", message = "本地数据库仍在自动更新周期内。" };
+
+        return await UpdateAsync(cancellationToken);
+    }
+
     public async Task<object> UpdateAsync(CancellationToken cancellationToken)
+    {
+        await UpdateGate.WaitAsync(cancellationToken);
+        try
+        {
+            return await UpdateCoreAsync(cancellationToken);
+        }
+        finally
+        {
+            UpdateGate.Release();
+        }
+    }
+
+    private async Task<object> UpdateCoreAsync(CancellationToken cancellationToken)
     {
         var token = ReadToken();
         if (string.IsNullOrWhiteSpace(token))
@@ -100,7 +132,11 @@ public sealed class Ip2LocationDatabaseManager
             }
 
             foreach (var item in backups)
-                if (File.Exists(item.Backup)) File.Delete(item.Backup);
+            {
+                try { if (File.Exists(item.Backup)) File.Delete(item.Backup); }
+                catch (IOException) { /* A stale backup is safer than rolling back a valid update. */ }
+                catch (UnauthorizedAccessException) { }
+            }
 
             return new
             {
@@ -133,7 +169,8 @@ public sealed class Ip2LocationDatabaseManager
             if (!File.Exists(TokenPath)) return null;
             var encrypted = File.ReadAllBytes(TokenPath);
             var clear = ProtectedData.Unprotect(encrypted, Entropy, DataProtectionScope.CurrentUser);
-            return Encoding.UTF8.GetString(clear);
+            try { return Encoding.UTF8.GetString(clear); }
+            finally { CryptographicOperations.ZeroMemory(clear); }
         }
         catch (CryptographicException)
         {
