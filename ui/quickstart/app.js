@@ -377,6 +377,8 @@ if (saveIp2LocationButton) {
       tokenInput.value = '';
       status.textContent = data.message || '令牌已加密保存。';
       await refreshIp2LocationStatus();
+      // If databases are missing or stale, perform the first refresh immediately.
+      if (updateIp2LocationButton) updateIp2LocationButton.click();
     } catch (error) {
       status.textContent = '保存失败：' + error.message;
     } finally {
