@@ -11,7 +11,7 @@
   <label>最大跳数<select id="path-max-hops"><option value="5">5 跳</option><option value="8">8 跳</option><option value="12" selected>12 跳</option><option value="20">20 跳</option></select></label>
   <button id="path-run" type="button">开始路径检测</button>
  </div>
- <label class="asn-optin"><input id="asn-optin" type="checkbox"> 查询公网节点 ASN / 网络归属（可选）</label><small class="path-note">隐私说明：勾选后，仅将响应的公网节点 IP 发送至 BGPView 查询网络归属；查询默认关闭，内网和共享地址不会发送。</small>
+ <label class="asn-optin"><input id="asn-optin" type="checkbox"> 查询公网节点 ASN / 网络归属（可选）</label><small class="path-note">隐私说明：勾选后，优先使用本地 IP2Location LITE 数据库；勾选后，仅在本地数据缺失或过期时，才将响应的公网节点 IP 发送至 IP2Location.io 在线查询。内网、共享和保留地址不会发送。</small>
  <small id="path-status" class="path-note" role="status">检测仅发送 ICMP TTL 探测包；部分路由器会屏蔽探测响应，超时不代表链路中断。</small>
  <div id="path-summary" class="path-summary" hidden></div>
  <div class="table-wrap"><table><thead><tr><th>跳数</th><th>节点 IP</th><th>反向 DNS / 节点名称</th><th>ASN / 网络归属</th><th>网络类型</th><th>状态</th><th>延迟</th></tr></thead><tbody id="path-hops"><tr><td colspan="7">尚未运行检测</td></tr></tbody></table></div>
