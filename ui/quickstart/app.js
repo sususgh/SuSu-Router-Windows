@@ -212,7 +212,7 @@ if (pathButton) {
         for (let i = 0; i < publicHops.length; i += 3) {
           await Promise.all(publicHops.slice(i, i + 3).map(async hop => {
             try {
-              const lookup = await fetch('/cgi-bin/susu-asn-lookup?ip=' + encodeURIComponent(hop.address), {
+              const lookup = await fetch('/cgi-bin/susu-asn-lookup?ip=' + encodeURIComponent(hop.address) + '&online=1', {
                 cache: 'no-store', credentials: 'same-origin'
               });
               if (lookup.ok) hop.asn_info = await lookup.json();
