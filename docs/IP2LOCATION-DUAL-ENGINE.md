@@ -16,14 +16,25 @@ Create this directory:
 
 `%LOCALAPPDATA%\\SuSuRouter\\geoip\\`
 
-Place the licensed/downloaded files there using these exact names:
+Place the licensed/downloaded files there using these exact names. The updater uses the official download package codes shown below:
 
 - `IP2LOCATION-LITE-DB11.BIN` (IPv4)
 - `IP2LOCATION-LITE-DB11.IPV6.BIN` (IPv6)
 - `IP2LOCATION-LITE-ASN.BIN` (IPv4)
 - `IP2LOCATION-LITE-ASN.IPV6.BIN` (IPv6)
 
-The database files are not committed or bundled in the repository. Users must obtain them from IP2Location under the applicable LITE terms. DB11 and ASN LITE are separate data packages; do not rename a different database package to these names.
+| Target file | Official download code |
+|---|---|
+| DB11 IPv4 | `DB11LITEBIN` |
+| DB11 IPv6 | `DB11LITEBINIPV6` |
+| ASN IPv4 | `DBASNLITEBIN` |
+| ASN IPv6 | `DBASNLITEBINIPV6` |
+
+The application downloads the ZIP archives over HTTPS from the official IP2Location download endpoint, follows only the documented IP2Location / Cloudflare R2 HTTPS redirect hosts, extracts the expected BIN entry into a staging directory, validates each database with the IP2Location .NET reader, and only then replaces the active files. A failed download or validation leaves the previous databases in place. The update routine does not extract arbitrary ZIP paths.
+
+The download token is encrypted using Windows DPAPI with `DataProtectionScope.CurrentUser` and stored under `%LOCALAPPDATA%\\SuSuRouter\\ip2location-token.dpapi`. It is never committed, displayed after saving, or written to application logs. After a token is saved, the app checks for missing or older-than-20-day databases at startup and every 24 hours. Users can also trigger a manual update from the dashboard.
+
+The database files are not committed or bundled in the repository. Users obtain them from IP2Location under the applicable LITE terms. DB11 and ASN LITE are separate data packages; do not rename a different database package to these names.
 
 The application checks the matching address-family files at query time and reopens a database after its file timestamp changes. A database older than 45 days is considered stale for refresh purposes, but it remains usable offline. Missing IPv6 files do not affect IPv4 lookups, and vice versa. Cache entries are invalidated when either matching BIN file changes.
 
@@ -39,9 +50,10 @@ The existing `asn`, `network_name`, `country_code`, and `lookup_status` fields a
 
 ## License and attribution
 
-The current IP2Location LITE terms identify DB11 and ASN LITE as CC BY-SA 4.0 packages. Keep the required attribution visible in the application:
+The current IP2Location LITE terms identify DB11 and ASN LITE as CC BY-SA 4.0 packages. Keep the prescribed attribution visible in the application:
 
-> SuSu Router uses the LITE databases from IP2Location for IP geolocation and network intelligence.
+- SuSu Router uses the IP2Location LITE database for [IP geolocation](https://www.ip2location.com).
+- SuSu Router uses the IP2Location ASN LITE database for [autonomous system lookup](https://www.ip2location.com).
 
 The application also displays the notice that its included IP2Location LITE databases may be outdated and links users to the official update page. Review the current [IP2Location LITE license](https://www.ip2location.com/lite-terms) before bundling or redistributing any BIN files. Do not place account download tokens, direct download URLs, or database files in the source repository.
 
