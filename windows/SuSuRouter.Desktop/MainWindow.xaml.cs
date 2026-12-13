@@ -167,6 +167,11 @@ public partial class MainWindow : Window
                 });
                 return;
             }
+            if (path == "/cgi-bin/susu-openwrt-host-capabilities")
+            {
+                await WriteJsonAsync(context, await OpenWrtHostCapabilityProbe.ReadAsync(_stop.Token));
+                return;
+            }
             if (path == "/cgi-bin/susu-ip2location-status")
             {
                 await WriteJsonAsync(context, new
