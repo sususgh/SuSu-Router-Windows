@@ -102,6 +102,54 @@ public partial class MainWindow : Window
                 await WriteJsonAsync(context, BuildTelemetry());
                 return;
             }
+            if (path == "/cgi-bin/susu-startup-status")
+            {
+                await WriteJsonAsync(context, new
+                {
+                    enabled = WindowsStartupManager.IsEnabled(),
+                    scope = "current_user",
+                    trigger = "user_logon",
+                    note = "Windows 用户登录后启动；电脑关机或用户尚未登录时不会运行桌面程序。"
+                });
+                return;
+            }
+            if (path == "/cgi-bin/susu-startup")
+            {
+                if (!IsSameOriginPost(context))
+                {
+                    context.Response.StatusCode = 403;
+                    await WriteJsonAsync(context, new { error = "拒绝跨来源请求。" });
+                    return;
+                }
+
+                using var reader = new StreamReader(context.Request.InputStream, context.Request.ContentEncoding);
+                var body = await reader.ReadToEndAsync();
+                if (body.Length > 1024)
+                {
+                    context.Response.StatusCode = 413;
+                    await WriteJsonAsync(context, new { error = "请求内容过大。" });
+                    return;
+                }
+
+                using var json = JsonDocument.Parse(body);
+                if (!json.RootElement.TryGetProperty("enabled", out var enabledValue) ||
+                    (enabledValue.ValueKind != JsonValueKind.True && enabledValue.ValueKind != JsonValueKind.False))
+                {
+                    context.Response.StatusCode = 400;
+                    await WriteJsonAsync(context, new { error = "缺少有效的 enabled 布尔值。" });
+                    return;
+                }
+
+                WindowsStartupManager.SetEnabled(enabledValue.GetBoolean());
+                await WriteJsonAsync(context, new
+                {
+                    enabled = WindowsStartupManager.IsEnabled(),
+                    message = enabledValue.GetBoolean()
+                        ? "已启用：下次 Windows 用户登录后自动启动 SuSu Router。"
+                        : "已关闭开机自启动。"
+                });
+                return;
+            }
             if (path == "/cgi-bin/susu-network-status")
             {
                 await WriteJsonAsync(context, new
