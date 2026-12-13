@@ -63,9 +63,15 @@ public sealed class AsnLookup
             }
 
             var refreshed = await TryLookupOnlineAsync(address, cancellationToken);
-            var result = refreshed ?? local;
-            CacheResult(ip, result);
-            return result;
+            if (refreshed is not null)
+            {
+                CacheResult(ip, refreshed);
+                return refreshed;
+            }
+
+            // Do not cache stale local data after a failed online refresh; a later
+            // consented request should be able to retry the online provider.
+            return local;
         }
 
         if (!allowOnlineFallback)
