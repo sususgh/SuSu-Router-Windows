@@ -468,3 +468,54 @@ if (startupCheckbox) {
   });
 }
 refreshStartupSetting();
+
+
+async function refreshOpenWrtHostCapabilities() {
+  const button = $('openwrt-host-refresh');
+  const state = $('openwrt-host-state');
+  const details = $('openwrt-host-details');
+  const note = $('openwrt-host-note');
+  if (!button || !state || !details || !note) return;
+
+  button.disabled = true;
+  state.textContent = '检测中…';
+  details.textContent = '正在读取本机虚拟化能力…';
+  try {
+    const response = await fetch('/cgi-bin/susu-openwrt-host-capabilities', {
+      cache: 'no-store', credentials: 'same-origin'
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+
+    const host = data.host_probe || {};
+    const features = Array.isArray(host.hyperv_features) ? host.hyperv_features : [];
+    const featureText = features.length
+      ? features.map(x => x.FeatureName + ': ' + x.State).join('；')
+      : '未检测到可读取的 Hyper-V 功能状态';
+    details.textContent = [
+      'Windows: ' + (data.os_description || data.os_version),
+      'CPU: ' + (host.cpu_name || '未读取'),
+      '固件虚拟化: ' + (host.virtualization_firmware_enabled === true ? '已开启' :
+        host.virtualization_firmware_enabled === false ? '未开启' : '未知'),
+      'Hypervisor: ' + (host.hypervisor_present === true ? '正在运行' :
+        host.hypervisor_present === false ? '未运行' : '未知'),
+      'Hyper-V 管理模块: ' + (data.hyperv_management_module_available ? '可用' : '未发现'),
+      'Hyper-V 功能: ' + featureText,
+      'QEMU: ' + (data.qemu_available ? data.qemu_executable : '未在常见安装目录发现')
+    ].join('\n');
+    state.textContent = data.probe_error ? '部分检测不可用' : '检测完成';
+    note.textContent = data.probe_error
+      ? data.probe_error + ' 本次检测为只读操作，没有更改网络。'
+      : '只读检测完成；尚未创建虚拟交换机或启动 OpenWrt。下一阶段将依据检测结果选择受支持的虚拟化后端。';
+  } catch (error) {
+    state.textContent = '检测失败';
+    details.textContent = error.message;
+    note.textContent = '检测未能完成，现有网络配置未被修改。';
+  } finally {
+    button.disabled = false;
+  }
+}
+const openWrtHostRefresh = $('openwrt-host-refresh');
+if (openWrtHostRefresh) {
+  openWrtHostRefresh.addEventListener('click', refreshOpenWrtHostCapabilities);
+}
