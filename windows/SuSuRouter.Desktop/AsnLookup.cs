@@ -186,10 +186,6 @@ public sealed class AsnLookup
         {
             return null;
         }
-        catch (TaskCanceledException)
-        {
-            return null;
-        }
         catch (JsonException)
         {
             return null;
