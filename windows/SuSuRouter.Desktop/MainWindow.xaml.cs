@@ -120,9 +120,11 @@ public partial class MainWindow : Window
             if (path == "/cgi-bin/susu-asn-lookup")
             {
                 var ip = context.Request.QueryString["ip"] ?? "";
+                var allowOnlineFallback = string.Equals(
+                    context.Request.QueryString["online"], "1", StringComparison.Ordinal);
                 try
                 {
-                    var result = await _asnLookup.LookupAsync(ip, _stop.Token);
+                    var result = await _asnLookup.LookupAsync(ip, allowOnlineFallback, _stop.Token);
                     await WriteJsonAsync(context, result);
                 }
                 catch (Exception ex)
