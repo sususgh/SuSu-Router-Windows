@@ -47,17 +47,15 @@ public static class OpenWrtHostCapabilityProbe
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
-                    RedirectStandardError = true
+                    RedirectStandardError = false
                 }
             };
             process.Start();
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(8));
             var stdoutTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
-            var stderrTask = process.StandardError.ReadToEndAsync(timeout.Token);
             await process.WaitForExitAsync(timeout.Token);
             var stdout = await stdoutTask;
-            var stderr = await stderrTask;
             if (process.ExitCode == 0 && !string.IsNullOrWhiteSpace(stdout))
                 details = JsonDocument.Parse(stdout).RootElement.Clone();
             else
