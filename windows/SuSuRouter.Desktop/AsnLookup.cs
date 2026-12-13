@@ -54,9 +54,11 @@ public sealed class AsnLookup
         {
             // Local data remains authoritative for privacy. Online refresh is only
             // attempted when the user explicitly checked the external-lookup consent.
-            if (!allowOnlineFallback || !IsDatabaseStale(local))
+            var databaseIsStale = IsDatabaseStale();
+            if (!allowOnlineFallback || !databaseIsStale)
             {
-                CacheResult(ip, local);
+                if (!databaseIsStale)
+                    CacheResult(ip, local);
                 return local;
             }
 
@@ -194,7 +196,7 @@ public sealed class AsnLookup
         }
     }
 
-    private static bool IsDatabaseStale(object result)
+    private static bool IsDatabaseStale()
     {
         // A local result is never discarded. The online provider is only used
         // as a refresh when the caller has explicitly opted in.
