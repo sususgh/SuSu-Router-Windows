@@ -63,13 +63,15 @@ The user can switch modes from the app. The app validates address conflicts, sub
 6. Click **Stop**, or click the window's **X** to stop forwarding and close the app.
 7. Reopen the app whenever router functions are needed again.
 
-The router engine may be hosted by a managed OpenWrt VM or a native Windows forwarding backend, but the backend is an implementation detail. The user interacts with one ordinary desktop app and never needs to operate the VM manually.
+The forwarding engine is a managed OpenWrt x86_64 guest. Windows provides the desktop shell, lifecycle manager, virtual networking and recovery controls; OpenWrt provides the actual Linux routing dataplane. The user interacts with one ordinary desktop app and never needs to operate the VM manually. See [the OpenWrt Windows backend decision](OPENWRT-WINDOWS-BACKEND-ADR.md).
 
 ## Initial platform
 
 - First target: Windows 10/11 x64.
 - Detect CPU virtualization, Hyper-V availability, Windows edition, and adapter capabilities at install/first run.
-- Hyper-V may be the first implementation backend where supported; evaluate a QEMU or native Windows backend for editions/configurations without Hyper-V. Do not silently claim universal compatibility.
+- Prefer Hyper-V when the Windows edition and host configuration support the required external/internal virtual-switch topology.
+- Provide a separately validated QEMU backend for supported editions without Hyper-V. QEMU user-mode networking alone is not a full LAN router.
+- Do not silently claim universal compatibility; detect unsupported Windows editions, virtualization features, and adapter topologies before enabling routing.
 - Reuse the project's OpenWrt x86_64 image and LuCI management UI when using the VM backend.
 - Reuse the main branch's Quickstart dashboard frontend rather than building a separate Windows UI.
 
@@ -78,7 +80,7 @@ The router engine may be hosted by a managed OpenWrt VM or a native Windows forw
 1. **Shared dashboard UI** — the exact UI Version 1 frontend from `ui/quickstart/`, hosted in the Windows desktop shell without a visual redesign.
 2. **Windows desktop shell** — ordinary Windows window with title bar, minimize/maximize/X; embeds the shared dashboard and exposes platform integration.
 3. **Privileged manager** — narrowly scoped operations requiring elevation, exposed through authenticated local IPC.
-4. **Forwarding backend** — pluggable interface for OpenWrt VM or a tested native Windows implementation.
+4. **OpenWrt guest backend** — a versioned OpenWrt x86_64 image managed through Hyper-V or a validated QEMU backend; OpenWrt owns forwarding, NAT, firewall, DHCP/DNS, and IP routing.
 5. **Mode/topology manager** — configures WAN/LAN or bypass topology, routes, addresses, DHCP/DNS and firewall according to the selected mode.
 6. **State journal and rollback** — records original settings and IDs of resources created by this app before changing anything.
 7. **Diagnostics** — exportable logs, adapter state, backend health, and a one-click network recovery tool.
@@ -98,7 +100,8 @@ The router engine may be hosted by a managed OpenWrt VM or a native Windows forw
 
 ## Initial milestones
 
-- [ ] Inspect existing x86_64 image build and define a versioned backend/image contract.
+- [x] Select a managed OpenWrt x86_64 guest as the forwarding engine and define the initial architecture contract in `docs/OPENWRT-WINDOWS-BACKEND-ADR.md`.
+- [ ] Connect the existing OpenWrt OS build pipeline to a versioned Windows guest-image manifest and artifact verification.
 - [ ] Integrate the exact shared UI Version 1 frontend from `main` into a normal Windows desktop shell.
 - [ ] Add automated/manual visual parity checks against the main-branch dashboard.
 - [ ] Build Windows installer and desktop shell.
