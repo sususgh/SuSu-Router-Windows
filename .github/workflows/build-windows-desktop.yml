@@ -1,4 +1,4 @@
-name: Build Windows desktop installer
+name: Build Windows desktop installer and validate database updater
 
 on:
   push:
