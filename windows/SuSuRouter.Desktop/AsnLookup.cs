@@ -129,7 +129,7 @@ public sealed class AsnLookup
             provider = "IP2Location LITE",
             source = "offline",
             lookup_status = "ok",
-            database_last_updated_utc = GetNewestDatabaseTimestamp()
+            database_last_updated_utc = GetDatabaseTimestamps()
         };
     }
 
@@ -194,19 +194,22 @@ public sealed class AsnLookup
 
     private static bool IsDatabaseStale()
     {
-        // A local result is never discarded. The online provider is only used
-        // as a refresh when the caller has explicitly opted in.
-        var newest = GetNewestDatabaseTimestamp();
-        return newest is null || DateTimeOffset.UtcNow - newest.Value > TimeSpan.FromDays(45);
+        // Both independently maintained packages are expected. Missing or stale
+        // data is still usable offline, but may be refreshed after explicit consent.
+        var cityTimestamp = CityReader.LastWriteTimeUtc;
+        var asnTimestamp = AsnReader.LastWriteTimeUtc;
+        var cutoff = DateTimeOffset.UtcNow - TimeSpan.FromDays(45);
+        return !cityTimestamp.HasValue || !asnTimestamp.HasValue ||
+               cityTimestamp.Value < cutoff || asnTimestamp.Value < cutoff;
     }
 
-    private static DateTimeOffset? GetNewestDatabaseTimestamp()
+    private static object GetDatabaseTimestamps()
     {
-        var timestamps = new[] { CityReader.LastWriteTimeUtc, AsnReader.LastWriteTimeUtc }
-            .Where(x => x.HasValue)
-            .Select(x => x!.Value)
-            .ToArray();
-        return timestamps.Length == 0 ? null : timestamps.Max();
+        return new
+        {
+            db11 = CityReader.LastWriteTimeUtc,
+            asn = AsnReader.LastWriteTimeUtc
+        };
     }
 
     private static bool TryGetCache(string ip, out object result)
