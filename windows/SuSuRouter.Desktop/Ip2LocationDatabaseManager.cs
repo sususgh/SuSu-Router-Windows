@@ -12,12 +12,12 @@ public sealed class Ip2LocationDatabaseManager
 {
     private const string ProductDirectory = "SuSuRouter";
     private const string GeoDirectory = "geoip";
-    private const int MaxArchiveBytes = 256 * 1024 * 1024;
+    private const long MaxArchiveBytes = 512L * 1024 * 1024;
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("SuSuRouter/IP2Location/token/v1");
     private static readonly SemaphoreSlim UpdateGate = new(1, 1);
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = true })
     {
-        Timeout = TimeSpan.FromMinutes(3)
+        Timeout = TimeSpan.FromMinutes(10)
     };
 
     private static readonly string Root = Path.Combine(
@@ -210,7 +210,7 @@ public sealed class Ip2LocationDatabaseManager
             while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
             {
                 total += read;
-                if (total > MaxArchiveBytes) throw new InvalidDataException("数据库压缩包超过 256 MiB 限制。");
+                if (total > MaxArchiveBytes) throw new InvalidDataException("数据库压缩包超过 512 MiB 限制。");
                 await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
             }
         }
