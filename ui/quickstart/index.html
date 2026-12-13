@@ -33,6 +33,14 @@
   <small id="startup-note" class="path-note" role="status">启用后，Windows 用户登录时自动启动桌面控制台。通常在登录后几十秒内启动，具体取决于 Windows 启动负载。</small>
  </div>
 </section>
+<section class="panel" id="openwrt-host">
+ <div class="panel-head"><div><h2>OpenWrt 软路由运行环境</h2><p>只读检测 Windows 虚拟化能力，不会修改现有网络</p></div><span class="live" id="openwrt-host-state">尚未检测</span></div>
+ <div class="admin-card">
+  <div id="openwrt-host-details">点击检测，检查 Windows 版本、CPU 虚拟化、Hyper-V 和 QEMU 环境。</div>
+  <button id="openwrt-host-refresh" type="button" class="secondary">检测运行环境</button>
+  <small id="openwrt-host-note" class="path-note" role="status">检测阶段不会启用 Hyper-V、安装驱动、创建虚拟交换机或修改默认路由。</small>
+ </div>
+</section>
 <section class="panel" id="network"><div class="panel-head"><div><h2>网络接口</h2><p>设备网卡累计流量</p></div></div><div class="table-wrap"><table><thead><tr><th>接口</th><th>接收</th><th>发送</th><th>状态</th></tr></thead><tbody id="interfaces"><tr><td colspan="4">等待设备数据…</td></tr></tbody></table></div></section>
 <section class="panel" id="network-admin">
  <div class="panel-head"><div><h2>DHCP / DNS 管理</h2><p>通过路由器原生 rpcd 会话管理网络配置</p></div><span class="live">受认证保护</span></div>
