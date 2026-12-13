@@ -175,9 +175,13 @@ public partial class MainWindow : Window
                 }
                 catch (Exception ex)
                 {
-                    DiagnosticsLogger.Warning("ip2location_update_failed", "IP2Location database update failed.", ex);
+                    DiagnosticsLogger.Warning("ip2location_update_failed",
+                        $"IP2Location database update failed ({ex.GetType().Name}); sensitive request details omitted.");
                     context.Response.StatusCode = 502;
-                    await WriteJsonAsync(context, new { error = ex.Message });
+                    await WriteJsonAsync(context, new
+                    {
+                        error = $"数据库下载、解压或校验失败（{ex.GetType().Name}）。请检查令牌、网络和数据库包权限；旧数据库保持可用。"
+                    });
                 }
                 return;
             }
