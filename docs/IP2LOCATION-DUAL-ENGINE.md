@@ -4,8 +4,8 @@
 
 SuSu Router Windows uses IP2Location LITE local BIN databases first and an explicitly consented IP2Location.io request only as a fallback or stale-data refresh.
 
-- **DB11**: city/region/country, coordinates, ISP and the fields included by the DB11 package.
-- **ASN LITE**: ASN and AS/network-name enrichment. When present, its ASN values take precedence over DB11's ASN fields.
+- **DB11**: city/region/country, coordinates, ISP and the fields included by the DB11 package. IPv4 and IPv6 use separate BIN files.
+- **ASN LITE**: ASN and AS/network-name enrichment. When present, its ASN values take precedence over DB11's ASN fields. IPv4 and IPv6 use separate BIN files.
 - **Online fallback**: IP2Location.io keyless endpoint. The app sends only the individual globally routable IP being looked up. It never submits RFC1918, RFC6598, loopback, link-local, multicast, documentation, benchmark or other excluded special-purpose addresses.
 - **Cache**: bounded in-memory cache, 4,096 entries maximum, 24-hour TTL.
 - **Timeout**: 5 seconds for online lookup. An online failure never discards a usable offline result.
@@ -18,12 +18,14 @@ Create this directory:
 
 Place the licensed/downloaded files there using these exact names:
 
-- `IP2LOCATION-LITE-DB11.BIN`
-- `IP2LOCATION-LITE-ASN.BIN`
+- `IP2LOCATION-LITE-DB11.BIN` (IPv4)
+- `IP2LOCATION-LITE-DB11.IPV6.BIN` (IPv6)
+- `IP2LOCATION-LITE-ASN.BIN` (IPv4)
+- `IP2LOCATION-LITE-ASN.IPV6.BIN` (IPv6)
 
 The database files are not committed or bundled in the repository. Users must obtain them from IP2Location under the applicable LITE terms. DB11 and ASN LITE are separate data packages; do not rename a different database package to these names.
 
-The application checks the file timestamps at query time and reopens a database after its file timestamp changes. A database older than 45 days is considered stale for refresh purposes, but it remains usable offline.
+The application checks the matching address-family files at query time and reopens a database after its file timestamp changes. A database older than 45 days is considered stale for refresh purposes, but it remains usable offline. Missing IPv6 files do not affect IPv4 lookups, and vice versa. Cache entries are invalidated when either matching BIN file changes.
 
 ## Privacy and consent
 
@@ -42,7 +44,7 @@ IP2Location LITE data is distributed under its published license (including CC B
 ## Validation still required
 
 - Windows 10 and Windows 11 build against the pinned .NET package.
-- Confirm the exact DB11 and ASN LITE files are recognized by the .NET reader.
+- Confirm all four DB11 / ASN LITE IPv4 and IPv6 files are recognized by the .NET reader.
 - Verify known IPv4 and IPv6 public addresses against IP2Location's demo / reference data.
 - Verify private, shared, documentation, multicast, loopback and reserved addresses are rejected before any external request.
 - Verify no network request occurs with the checkbox unchecked.
