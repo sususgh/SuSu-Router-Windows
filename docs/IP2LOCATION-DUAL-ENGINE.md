@@ -30,7 +30,7 @@ Place the licensed/downloaded files there using these exact names. The updater u
 | ASN IPv4 | `DBASNLITEBIN` |
 | ASN IPv6 | `DBASNLITEBINIPV6` |
 
-The application downloads the ZIP archives over HTTPS from the official IP2Location download endpoint, follows only the documented IP2Location / Cloudflare R2 HTTPS redirect hosts, extracts the expected BIN entry into a staging directory, validates each database with the IP2Location .NET reader, and only then replaces the active files. A failed download or validation leaves the previous databases in place. The update routine does not extract arbitrary ZIP paths.
+The application downloads the ZIP archives over HTTPS from the official IP2Location download endpoint, follows only the documented IP2Location / Cloudflare R2 HTTPS redirect hosts, limits each archive to 512 MiB (to accommodate the larger ASN IPv6 package), extracts the expected BIN entry into a staging directory, validates each database with the IP2Location .NET reader, and only then replaces the active files. A failed download or validation leaves the previous databases in place. The update routine does not extract arbitrary ZIP paths.
 
 The download token is encrypted using Windows DPAPI with `DataProtectionScope.CurrentUser` and stored under `%LOCALAPPDATA%\\SuSuRouter\\ip2location-token.dpapi`. It is never committed, displayed after saving, or written to application logs. After a token is saved, the app checks for missing or older-than-20-day databases at startup and every 24 hours. Users can also trigger a manual update from the dashboard.
 
