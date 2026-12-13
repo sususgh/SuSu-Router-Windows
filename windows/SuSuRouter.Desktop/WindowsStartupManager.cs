@@ -24,7 +24,7 @@ public static class WindowsStartupManager
                 throw new InvalidOperationException("无法确定 SuSu Router 当前程序路径。请使用已安装的桌面程序设置自启动。");
 
             using var key = Registry.CurrentUser.CreateSubKey(RunKeyPath, writable: true);
-            key.SetValue(ValueName, $"\\"{executable}\\" --startup", RegistryValueKind.String);
+            key.SetValue(ValueName, @"""" + executable + @""" --startup", RegistryValueKind.String);
         }
         else
         {
