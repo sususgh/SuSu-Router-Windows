@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private readonly Stopwatch _uptime = Stopwatch.StartNew();
     private readonly NetworkPathDiagnostic _pathDiagnostic = new();
     private readonly AsnLookup _asnLookup = new();
+    private readonly Ip2LocationDatabaseManager _ip2LocationDatabases = new();
     private readonly DualStackDiagnostic _dualStackDiagnostic = new();
     private string _wwwRoot = "";
     private const string BaseUrl = "http://127.0.0.1:17890/";
@@ -44,6 +45,7 @@ public partial class MainWindow : Window
             Dashboard.CoreWebView2.Navigate(BaseUrl);
             StartupOverlay.Visibility = Visibility.Collapsed;
             DiagnosticsLogger.Info("dashboard_ready", $"Dashboard is serving on {BaseUrl}.");
+            _ = RunIp2LocationAutoUpdateAsync(_stop.Token);
         }
         catch (Exception ex)
         {
@@ -100,6 +102,54 @@ public partial class MainWindow : Window
                 await WriteJsonAsync(context, BuildTelemetry());
                 return;
             }
+            if (path == "/cgi-bin/susu-startup-status")
+            {
+                await WriteJsonAsync(context, new
+                {
+                    enabled = WindowsStartupManager.IsEnabled(),
+                    scope = "current_user",
+                    trigger = "user_logon",
+                    note = "Windows 用户登录后启动；电脑关机或用户尚未登录时不会运行桌面程序。"
+                });
+                return;
+            }
+            if (path == "/cgi-bin/susu-startup")
+            {
+                if (!IsSameOriginPost(context))
+                {
+                    context.Response.StatusCode = 403;
+                    await WriteJsonAsync(context, new { error = "拒绝跨来源请求。" });
+                    return;
+                }
+
+                using var reader = new StreamReader(context.Request.InputStream, context.Request.ContentEncoding);
+                var body = await reader.ReadToEndAsync();
+                if (body.Length > 1024)
+                {
+                    context.Response.StatusCode = 413;
+                    await WriteJsonAsync(context, new { error = "请求内容过大。" });
+                    return;
+                }
+
+                using var json = JsonDocument.Parse(body);
+                if (!json.RootElement.TryGetProperty("enabled", out var enabledValue) ||
+                    (enabledValue.ValueKind != JsonValueKind.True && enabledValue.ValueKind != JsonValueKind.False))
+                {
+                    context.Response.StatusCode = 400;
+                    await WriteJsonAsync(context, new { error = "缺少有效的 enabled 布尔值。" });
+                    return;
+                }
+
+                WindowsStartupManager.SetEnabled(enabledValue.GetBoolean());
+                await WriteJsonAsync(context, new
+                {
+                    enabled = WindowsStartupManager.IsEnabled(),
+                    message = enabledValue.GetBoolean()
+                        ? "已启用：下次 Windows 用户登录后自动启动 SuSu Router。"
+                        : "已关闭开机自启动。"
+                });
+                return;
+            }
             if (path == "/cgi-bin/susu-network-status")
             {
                 await WriteJsonAsync(context, new
@@ -117,12 +167,85 @@ public partial class MainWindow : Window
                 });
                 return;
             }
+            if (path == "/cgi-bin/susu-openwrt-host-capabilities")
+            {
+                await WriteJsonAsync(context, await OpenWrtHostCapabilityProbe.ReadAsync(_stop.Token));
+                return;
+            }
+            if (path == "/cgi-bin/susu-ip2location-status")
+            {
+                await WriteJsonAsync(context, new
+                {
+                    token_saved = _ip2LocationDatabases.HasSavedToken,
+                    database_directory = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "SuSuRouter", "geoip")
+                });
+                return;
+            }
+            if (path == "/cgi-bin/susu-ip2location-token")
+            {
+                if (!IsSameOriginPost(context))
+                {
+                    context.Response.StatusCode = 403;
+                    await WriteJsonAsync(context, new { error = "拒绝跨来源请求。" });
+                    return;
+                }
+
+                using var reader = new StreamReader(context.Request.InputStream, context.Request.ContentEncoding);
+                var body = await reader.ReadToEndAsync();
+                if (body.Length > 4096)
+                {
+                    context.Response.StatusCode = 413;
+                    await WriteJsonAsync(context, new { error = "请求内容过大。" });
+                    return;
+                }
+                using var json = JsonDocument.Parse(body);
+                var token = json.RootElement.TryGetProperty("token", out var tokenValue)
+                    ? tokenValue.GetString() : null;
+                _ip2LocationDatabases.SaveToken(token ?? "");
+                await WriteJsonAsync(context, new { status = "saved", message = "下载令牌已使用 Windows DPAPI 加密保存。" });
+                return;
+            }
+            if (path == "/cgi-bin/susu-ip2location-update")
+            {
+                if (!IsSameOriginPost(context))
+                {
+                    context.Response.StatusCode = 403;
+                    await WriteJsonAsync(context, new { error = "拒绝跨来源请求。" });
+                    return;
+                }
+
+                try
+                {
+                    var result = await _ip2LocationDatabases.UpdateAsync(_stop.Token);
+                    await WriteJsonAsync(context, result);
+                }
+                catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+                {
+                    context.Response.StatusCode = 503;
+                    await WriteJsonAsync(context, new { error = "应用正在关闭，数据库更新已取消。" });
+                }
+                catch (Exception ex)
+                {
+                    DiagnosticsLogger.Warning("ip2location_update_failed",
+                        $"IP2Location database update failed ({ex.GetType().Name}); sensitive request details omitted.");
+                    context.Response.StatusCode = 502;
+                    await WriteJsonAsync(context, new
+                    {
+                        error = $"数据库下载、解压或校验失败（{ex.GetType().Name}）。请检查令牌、网络和数据库包权限；旧数据库保持可用。"
+                    });
+                }
+                return;
+            }
             if (path == "/cgi-bin/susu-asn-lookup")
             {
                 var ip = context.Request.QueryString["ip"] ?? "";
+                var allowOnlineFallback = string.Equals(
+                    context.Request.QueryString["online"], "1", StringComparison.Ordinal);
                 try
                 {
-                    var result = await _asnLookup.LookupAsync(ip, _stop.Token);
+                    var result = await _asnLookup.LookupAsync(ip, allowOnlineFallback, _stop.Token);
                     await WriteJsonAsync(context, result);
                 }
                 catch (Exception ex)
@@ -192,6 +315,47 @@ public partial class MainWindow : Window
             DiagnosticsLogger.Warning("http_request_failed", "A local dashboard request could not be completed.", ex);
             try { context.Response.Abort(); } catch { }
         }
+    }
+
+    private async Task RunIp2LocationAutoUpdateAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromHours(24));
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                var result = await _ip2LocationDatabases.UpdateIfDueAsync(cancellationToken);
+                DiagnosticsLogger.Info("ip2location_auto_update", JsonSerializer.Serialize(result));
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                DiagnosticsLogger.Warning("ip2location_auto_update_failed",
+                    $"Scheduled IP2Location refresh failed ({ex.GetType().Name}); sensitive request details omitted.");
+            }
+
+            try
+            {
+                if (!await timer.WaitForNextTickAsync(cancellationToken))
+                    break;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+        }
+    }
+
+    private static bool IsSameOriginPost(HttpListenerContext context)
+    {
+        if (!string.Equals(context.Request.HttpMethod, "POST", StringComparison.OrdinalIgnoreCase))
+            return false;
+        var origin = context.Request.Headers["Origin"];
+        return string.Equals(origin, "http://127.0.0.1:17890", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(origin, "http://localhost:17890", StringComparison.OrdinalIgnoreCase);
     }
 
     private object BuildTelemetry()

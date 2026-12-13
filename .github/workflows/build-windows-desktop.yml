@@ -1,7 +1,13 @@
-name: Build Windows desktop installer
+name: Build Windows desktop installer and validate database updater
 
 on:
   push:
+    branches: [main, "feat/**"]
+    paths:
+      - "windows/**"
+      - "ui/quickstart/**"
+      - ".github/workflows/build-windows-desktop.yml"
+  pull_request:
     branches: [main]
     paths:
       - "windows/**"
@@ -76,8 +82,11 @@ jobs:
           choco install innosetup --yes --no-progress
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found at $iscc" }
-          & $iscc /?
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compiler self-check failed." }
+          $compiler = Get-Item $iscc
+          $version = $compiler.VersionInfo.FileVersion
+          if ([string]::IsNullOrWhiteSpace($version)) { throw "Inno Setup compiler version metadata is missing." }
+          Write-Host "Inno Setup compiler found: $iscc"
+          Write-Host "Inno Setup compiler version: $version"
 
       - name: Download and verify WebView2 Evergreen Runtime bootstrapper
         shell: pwsh
@@ -90,13 +99,18 @@ jobs:
 
       - name: Build Windows installer
         shell: pwsh
+        working-directory: windows/installer
         run: |
-          New-Item -ItemType Directory -Force artifacts | Out-Null
+          New-Item -ItemType Directory -Force ../../artifacts | Out-Null
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          & $iscc /Qp windows/installer/SuSu-Router.iss
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
-          if (-not (Test-Path "artifacts/SuSu-Router-Setup.exe")) { throw "Installer output was not created." }
-          Get-FileHash artifacts/SuSu-Router-Setup.exe -Algorithm SHA256
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          # Compile from the .iss directory: all Source/OutputDir paths in the script are relative.
+          & $iscc /Qp SuSu-Router.iss
+          $compileExitCode = $LASTEXITCODE
+          if ($compileExitCode -ne 0) { throw "Inno Setup failed with exit code $compileExitCode." }
+          $installer = "../../artifacts/SuSu-Router-Setup.exe"
+          if (-not (Test-Path $installer)) { throw "Installer output was not created: $installer" }
+          Get-FileHash $installer -Algorithm SHA256
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4

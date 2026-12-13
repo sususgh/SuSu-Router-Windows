@@ -11,13 +11,35 @@
   <label>最大跳数<select id="path-max-hops"><option value="5">5 跳</option><option value="8">8 跳</option><option value="12" selected>12 跳</option><option value="20">20 跳</option></select></label>
   <button id="path-run" type="button">开始路径检测</button>
  </div>
- <label class="asn-optin"><input id="asn-optin" type="checkbox"> 查询公网节点 ASN / 网络归属（可选）</label><small class="path-note">隐私说明：勾选后，仅将响应的公网节点 IP 发送至 BGPView 查询网络归属；查询默认关闭，内网和共享地址不会发送。</small>
+ <label class="asn-optin"><input id="asn-optin" type="checkbox"> 查询公网节点 ASN / 网络归属（可选）</label><small class="path-note">隐私说明：优先使用本地 IP2Location LITE 数据库；只有勾选后，才允许在本地数据缺失或过期时，将响应的公网节点 IP 发送至 IP2Location.io 在线查询。内网、共享和保留地址不会发送。</small>
  <small id="path-status" class="path-note" role="status">检测仅发送 ICMP TTL 探测包；部分路由器会屏蔽探测响应，超时不代表链路中断。</small>
+ <div class="admin-card" id="ip2location-manager">
+  <h3>IP2Location 离线数据库</h3>
+  <p>下载令牌只保存在本机，并使用 Windows DPAPI（当前 Windows 用户）加密。更新时通过 HTTPS 下载四份 IPv4 / IPv6 数据库，验证后再替换旧文件。</p>
+  <label>IP2Location 下载令牌<input id="ip2location-token" type="password" autocomplete="new-password" placeholder="粘贴账户 Download Token"></label>
+  <div class="path-controls"><button id="ip2location-save" type="button">加密保存令牌</button><button id="ip2location-update" type="button" class="secondary">立即检查并更新数据库</button></div>
+  <small id="ip2location-status" class="path-note" role="status">正在读取数据库配置…</small>
+ </div>
  <div id="path-summary" class="path-summary" hidden></div>
  <div class="table-wrap"><table><thead><tr><th>跳数</th><th>节点 IP</th><th>反向 DNS / 节点名称</th><th>ASN / 网络归属</th><th>网络类型</th><th>状态</th><th>延迟</th></tr></thead><tbody id="path-hops"><tr><td colspan="7">尚未运行检测</td></tr></tbody></table></div>
  <div id="path-guidance" class="path-note">路径超过 5 跳或 7 跳只代表路径较长/复杂，不直接判定端口转发失败。确认 CGNAT 需要核对路由器 WAN IPv4、公网出口 IPv4 和运营商地址段。</div>
  <div class="dualstack-tools"><button id="dualstack-run" type="button" class="secondary">检测公网 IPv4 / IPv6</button><small id="dualstack-status" class="path-note" role="status">检测本机与路由器 WAN 的双栈状态；公网地址查询会访问 IP 回显服务。</small><div id="dualstack-result" class="path-summary" hidden></div></div>
  <div class="path-ipv6"><b>IPv6 公网连通性与穿透</b><p>若确认 IPv4 处于 CGNAT，优先检查是否获得全球单播 IPv6 地址及运营商 IPv6 入站策略。具备 IPv6 并不自动代表可被公网访问，仍需配置 IPv6 防火墙放行、DNS AAAA 记录并从外网验证。</p></div>
+</section>
+<section class="panel" id="system">
+ <div class="panel-head"><div><h2>系统启动设置</h2><p>Windows 登录后自动启动 SuSu Router</p></div><span class="live" id="startup-state">读取中</span></div>
+ <div class="admin-card">
+  <label class="asn-optin"><input id="startup-enabled" type="checkbox"> 开启 Windows 开机自启动</label>
+  <small id="startup-note" class="path-note" role="status">启用后，Windows 用户登录时自动启动桌面控制台。通常在登录后几十秒内启动，具体取决于 Windows 启动负载。</small>
+ </div>
+</section>
+<section class="panel" id="openwrt-host">
+ <div class="panel-head"><div><h2>OpenWrt 软路由运行环境</h2><p>只读检测 Windows 虚拟化能力，不会修改现有网络</p></div><span class="live" id="openwrt-host-state">尚未检测</span></div>
+ <div class="admin-card">
+  <div id="openwrt-host-details">点击检测，检查 Windows 版本、CPU 虚拟化、Hyper-V 和 QEMU 环境。</div>
+  <button id="openwrt-host-refresh" type="button" class="secondary">检测运行环境</button>
+  <small id="openwrt-host-note" class="path-note" role="status">检测阶段不会启用 Hyper-V、安装驱动、创建虚拟交换机或修改默认路由。</small>
+ </div>
 </section>
 <section class="panel" id="network"><div class="panel-head"><div><h2>网络接口</h2><p>设备网卡累计流量</p></div></div><div class="table-wrap"><table><thead><tr><th>接口</th><th>接收</th><th>发送</th><th>状态</th></tr></thead><tbody id="interfaces"><tr><td colspan="4">等待设备数据…</td></tr></tbody></table></div></section>
 <section class="panel" id="network-admin">
@@ -49,7 +71,7 @@
   <div class="admin-card"><b>网络模块操作状态</b><small id="network-module-message" role="status">配置修改只会暂存；检查无误后，再使用下方的 60 秒回滚保护应用。</small></div>
   <div class="admin-card"><h3>应用配置</h3><p>提交前会显示提示。应用网络变更可能导致当前管理连接短暂中断。</p><button id="admin-apply" type="button">应用已暂存配置（60 秒回滚保护）</button> <button id="admin-confirm" type="button" class="secondary" hidden>确认网络正常</button><small id="admin-apply-msg"></small></div>
  </div>
-</section><footer>SuSu Router OS · 数据仅在本机读取 · <span id="updated">尚未更新</span></footer><section class="panel" id="webguard">
+</section><footer>SuSu Router OS · 数据仅在本机读取 · <span id="updated">尚未更新</span><br><small>SuSu Router uses the <a href="https://www.ip2location.com">IP2Location LITE</a> database for IP geolocation. SuSu Router uses the <a href="https://www.ip2location.com">IP2Location ASN LITE</a> database for autonomous system lookup. This application includes IP2Location LITE databases, which may be outdated. Get the latest updates at <a href="https://www.ip2location.com/database/lite" target="_blank" rel="noopener noreferrer">IP2Location LITE</a>.</small></footer><section class="panel" id="webguard">
  <div class="panel-head"><div><h2>网址安全拦截</h2><p>钓鱼、恶意软件、诈骗与高风险域名 DNS 阻断</p></div><span class="live" id="webguard-state">正在读取</span></div>
  <div class="stats">
   <article class="stat"><label>已拦截域名</label><strong id="webguard-count">--</strong><small>域名及其子域名</small></article>

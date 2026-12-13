@@ -212,7 +212,7 @@ if (pathButton) {
         for (let i = 0; i < publicHops.length; i += 3) {
           await Promise.all(publicHops.slice(i, i + 3).map(async hop => {
             try {
-              const lookup = await fetch('/cgi-bin/susu-asn-lookup?ip=' + encodeURIComponent(hop.address), {
+              const lookup = await fetch('/cgi-bin/susu-asn-lookup?ip=' + encodeURIComponent(hop.address) + '&online=1', {
                 cache: 'no-store', credentials: 'same-origin'
               });
               if (lookup.ok) hop.asn_info = await lookup.json();
@@ -334,3 +334,188 @@ async function pollWebGuard() {
 }
 pollWebGuard();
 setInterval(pollWebGuard, 60000);
+
+
+async function refreshIp2LocationStatus() {
+  const status = $('ip2location-status');
+  if (!status) return;
+  try {
+    const response = await fetch('/cgi-bin/susu-ip2location-status', {
+      cache: 'no-store', credentials: 'same-origin'
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+    status.textContent = (data.token_saved ? '下载令牌已加密保存。' : '尚未保存下载令牌。') +
+      ' 数据库目录：' + data.database_directory;
+  } catch (error) {
+    status.textContent = '无法读取数据库状态：' + error.message;
+  }
+}
+
+const saveIp2LocationButton = $('ip2location-save');
+if (saveIp2LocationButton) {
+  saveIp2LocationButton.addEventListener('click', async () => {
+    const tokenInput = $('ip2location-token');
+    const status = $('ip2location-status');
+    const token = tokenInput.value.trim();
+    if (!token) {
+      status.textContent = '请先粘贴 IP2Location 账户中的 Download Token。';
+      return;
+    }
+    saveIp2LocationButton.disabled = true;
+    status.textContent = '正在通过本机接口加密保存令牌…';
+    try {
+      const response = await fetch('/cgi-bin/susu-ip2location-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ token })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      tokenInput.value = '';
+      status.textContent = data.message || '令牌已加密保存。';
+      await refreshIp2LocationStatus();
+      // If databases are missing or stale, perform the first refresh immediately.
+      if (updateIp2LocationButton) updateIp2LocationButton.click();
+    } catch (error) {
+      status.textContent = '保存失败：' + error.message;
+    } finally {
+      saveIp2LocationButton.disabled = false;
+    }
+  });
+}
+
+const updateIp2LocationButton = $('ip2location-update');
+if (updateIp2LocationButton) {
+  updateIp2LocationButton.addEventListener('click', async () => {
+    const status = $('ip2location-status');
+    updateIp2LocationButton.disabled = true;
+    updateIp2LocationButton.textContent = '正在下载、验证数据库…';
+    status.textContent = '正在从 IP2Location 官方 HTTPS 下载 DB11 / ASN LITE 的 IPv4 与 IPv6 数据库。请勿关闭程序。';
+    try {
+      const response = await fetch('/cgi-bin/susu-ip2location-update', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      status.textContent = '数据库更新成功：' + data.files.join('、') +
+        '。更新时间：' + new Date(data.updated_at_utc).toLocaleString();
+    } catch (error) {
+      status.textContent = '数据库更新失败，旧数据库已尽可能保留：' + error.message;
+    } finally {
+      updateIp2LocationButton.disabled = false;
+      updateIp2LocationButton.textContent = '立即检查并更新数据库';
+    }
+  });
+}
+refreshIp2LocationStatus();
+
+
+async function refreshStartupSetting() {
+  const checkbox = $('startup-enabled');
+  const status = $('startup-state');
+  const note = $('startup-note');
+  if (!checkbox || !status || !note) return;
+
+  try {
+    const response = await fetch('/cgi-bin/susu-startup-status', {
+      cache: 'no-store', credentials: 'same-origin'
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+    checkbox.checked = data.enabled === true;
+    status.textContent = checkbox.checked ? '已开启' : '未开启';
+    note.textContent = data.note;
+  } catch (error) {
+    checkbox.disabled = true;
+    status.textContent = '状态不可用';
+    note.textContent = '无法读取 Windows 自启动设置：' + error.message;
+  }
+}
+
+const startupCheckbox = $('startup-enabled');
+if (startupCheckbox) {
+  startupCheckbox.addEventListener('change', async () => {
+    const note = $('startup-note');
+    const status = $('startup-state');
+    const requested = startupCheckbox.checked;
+    startupCheckbox.disabled = true;
+    status.textContent = '正在保存…';
+    try {
+      const response = await fetch('/cgi-bin/susu-startup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ enabled: requested })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      startupCheckbox.checked = data.enabled === true;
+      status.textContent = startupCheckbox.checked ? '已开启' : '未开启';
+      note.textContent = data.message;
+    } catch (error) {
+      startupCheckbox.checked = !requested;
+      status.textContent = '保存失败';
+      note.textContent = '自启动设置未能保存：' + error.message;
+    } finally {
+      startupCheckbox.disabled = false;
+    }
+  });
+}
+refreshStartupSetting();
+
+
+async function refreshOpenWrtHostCapabilities() {
+  const button = $('openwrt-host-refresh');
+  const state = $('openwrt-host-state');
+  const details = $('openwrt-host-details');
+  const note = $('openwrt-host-note');
+  if (!button || !state || !details || !note) return;
+
+  button.disabled = true;
+  state.textContent = '检测中…';
+  details.textContent = '正在读取本机虚拟化能力…';
+  try {
+    const response = await fetch('/cgi-bin/susu-openwrt-host-capabilities', {
+      cache: 'no-store', credentials: 'same-origin'
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+
+    const host = data.host_probe || {};
+    const features = Array.isArray(host.hyperv_features) ? host.hyperv_features : [];
+    const featureText = features.length
+      ? features.map(x => x.FeatureName + ': ' + x.State).join('；')
+      : '未检测到可读取的 Hyper-V 功能状态';
+    details.textContent = [
+      'Windows: ' + (data.os_description || data.os_version),
+      'CPU: ' + (host.cpu_name || '未读取'),
+      '固件虚拟化: ' + (host.virtualization_firmware_enabled === true ? '已开启' :
+        host.virtualization_firmware_enabled === false ? '未开启' : '未知'),
+      'Hypervisor: ' + (host.hypervisor_present === true ? '正在运行' :
+        host.hypervisor_present === false ? '未运行' : '未知'),
+      'Hyper-V 管理模块: ' + (data.hyperv_management_module_available ? '可用' : '未发现'),
+      'Hyper-V 功能: ' + featureText,
+      'QEMU: ' + (data.qemu_available ? data.qemu_executable : '未在常见安装目录发现')
+    ].join('\n');
+    state.textContent = data.probe_error ? '部分检测不可用' : '检测完成';
+    note.textContent = data.probe_error
+      ? data.probe_error + ' 本次检测为只读操作，没有更改网络。'
+      : '只读检测完成；尚未创建虚拟交换机或启动 OpenWrt。下一阶段将依据检测结果选择受支持的虚拟化后端。';
+  } catch (error) {
+    state.textContent = '检测失败';
+    details.textContent = error.message;
+    note.textContent = '检测未能完成，现有网络配置未被修改。';
+  } finally {
+    button.disabled = false;
+  }
+}
+const openWrtHostRefresh = $('openwrt-host-refresh');
+if (openWrtHostRefresh) {
+  openWrtHostRefresh.addEventListener('click', refreshOpenWrtHostCapabilities);
+}
