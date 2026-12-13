@@ -413,3 +413,58 @@ if (updateIp2LocationButton) {
   });
 }
 refreshIp2LocationStatus();
+
+
+async function refreshStartupSetting() {
+  const checkbox = $('startup-enabled');
+  const status = $('startup-state');
+  const note = $('startup-note');
+  if (!checkbox || !status || !note) return;
+
+  try {
+    const response = await fetch('/cgi-bin/susu-startup-status', {
+      cache: 'no-store', credentials: 'same-origin'
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+    checkbox.checked = data.enabled === true;
+    status.textContent = checkbox.checked ? '已开启' : '未开启';
+    note.textContent = data.note;
+  } catch (error) {
+    checkbox.disabled = true;
+    status.textContent = '状态不可用';
+    note.textContent = '无法读取 Windows 自启动设置：' + error.message;
+  }
+}
+
+const startupCheckbox = $('startup-enabled');
+if (startupCheckbox) {
+  startupCheckbox.addEventListener('change', async () => {
+    const note = $('startup-note');
+    const status = $('startup-state');
+    const requested = startupCheckbox.checked;
+    startupCheckbox.disabled = true;
+    status.textContent = '正在保存…';
+    try {
+      const response = await fetch('/cgi-bin/susu-startup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ enabled: requested })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      startupCheckbox.checked = data.enabled === true;
+      status.textContent = startupCheckbox.checked ? '已开启' : '未开启';
+      note.textContent = data.message;
+    } catch (error) {
+      startupCheckbox.checked = !requested;
+      status.textContent = '保存失败';
+      note.textContent = '自启动设置未能保存：' + error.message;
+    } finally {
+      startupCheckbox.disabled = false;
+    }
+  });
+}
+refreshStartupSetting();
