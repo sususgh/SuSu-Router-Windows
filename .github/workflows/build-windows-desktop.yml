@@ -2,7 +2,7 @@ name: Build Windows desktop installer
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "windows/**"
       - "ui/quickstart/**"
