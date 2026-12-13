@@ -26,6 +26,13 @@
  <div class="dualstack-tools"><button id="dualstack-run" type="button" class="secondary">检测公网 IPv4 / IPv6</button><small id="dualstack-status" class="path-note" role="status">检测本机与路由器 WAN 的双栈状态；公网地址查询会访问 IP 回显服务。</small><div id="dualstack-result" class="path-summary" hidden></div></div>
  <div class="path-ipv6"><b>IPv6 公网连通性与穿透</b><p>若确认 IPv4 处于 CGNAT，优先检查是否获得全球单播 IPv6 地址及运营商 IPv6 入站策略。具备 IPv6 并不自动代表可被公网访问，仍需配置 IPv6 防火墙放行、DNS AAAA 记录并从外网验证。</p></div>
 </section>
+<section class="panel" id="system">
+ <div class="panel-head"><div><h2>系统启动设置</h2><p>Windows 登录后自动启动 SuSu Router</p></div><span class="live" id="startup-state">读取中</span></div>
+ <div class="admin-card">
+  <label class="asn-optin"><input id="startup-enabled" type="checkbox"> 开启 Windows 开机自启动</label>
+  <small id="startup-note" class="path-note" role="status">启用后，Windows 用户登录时自动启动桌面控制台。通常在登录后几十秒内启动，具体取决于 Windows 启动负载。</small>
+ </div>
+</section>
 <section class="panel" id="network"><div class="panel-head"><div><h2>网络接口</h2><p>设备网卡累计流量</p></div></div><div class="table-wrap"><table><thead><tr><th>接口</th><th>接收</th><th>发送</th><th>状态</th></tr></thead><tbody id="interfaces"><tr><td colspan="4">等待设备数据…</td></tr></tbody></table></div></section>
 <section class="panel" id="network-admin">
  <div class="panel-head"><div><h2>DHCP / DNS 管理</h2><p>通过路由器原生 rpcd 会话管理网络配置</p></div><span class="live">受认证保护</span></div>
