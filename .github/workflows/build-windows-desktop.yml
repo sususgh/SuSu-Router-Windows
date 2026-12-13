@@ -7,6 +7,12 @@ on:
       - "windows/**"
       - "ui/quickstart/**"
       - ".github/workflows/build-windows-desktop.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "windows/**"
+      - "ui/quickstart/**"
+      - ".github/workflows/build-windows-desktop.yml"
   workflow_dispatch:
 
 concurrency:
