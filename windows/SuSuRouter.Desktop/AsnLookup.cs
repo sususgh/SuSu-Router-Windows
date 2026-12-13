@@ -237,11 +237,24 @@ public sealed class AsnLookup
 
     private static string GetDatabaseVersion(string ip)
     {
-        var address = IPAddress.Parse(ip);
-        var isV6 = address.AddressFamily == AddressFamily.InterNetworkV6;
-        var city = (isV6 ? CityV6Reader : CityV4Reader).LastWriteTimeUtc;
-        var asn = (isV6 ? AsnV6Reader : AsnV4Reader).LastWriteTimeUtc;
-        return $"{city?.UtcTicks ?? 0}:{asn?.UtcTicks ?? 0}";
+        var isV6 = IPAddress.Parse(ip).AddressFamily == AddressFamily.InterNetworkV6;
+        var cityPath = Path.Combine(DatabaseDirectory, isV6
+            ? "IP2LOCATION-LITE-DB11.IPV6.BIN" : "IP2LOCATION-LITE-DB11.BIN");
+        var asnPath = Path.Combine(DatabaseDirectory, isV6
+            ? "IP2LOCATION-LITE-ASN.IPV6.BIN" : "IP2LOCATION-LITE-ASN.BIN");
+        return $"{GetFileVersion(cityPath)}|{GetFileVersion(asnPath)}";
+    }
+
+    private static string GetFileVersion(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return "missing";
+            var info = new FileInfo(path);
+            return $"{info.LastWriteTimeUtc.Ticks}:{info.Length}";
+        }
+        catch (IOException) { return "unavailable"; }
+        catch (UnauthorizedAccessException) { return "unavailable"; }
     }
 
     private static bool TryGetCache(string ip, out object result)
