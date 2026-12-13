@@ -86,7 +86,8 @@ The existing `sususgh/SuSu-Router-OS` `windows-soft-router` branch already conta
 
 - [ ] Define a versioned guest image manifest (OpenWrt release, target, image filename, SHA-256, package set, management API version).
 - [ ] Connect the Windows build/release process to the existing OpenWrt x86_64 build pipeline and verify artifact provenance.
-- [ ] Implement host capability detection for Hyper-V/QEMU and virtual switch prerequisites.
+- [x] Implement read-only host capability detection for Windows version, CPU virtualization, Hyper-V feature state, and common QEMU locations; expose it in the dashboard without changing host networking.
+- [ ] Add adapter topology eligibility checks and explicit Hyper-V/QEMU prerequisite validation before any virtual switch creation.
 - [ ] Implement a backend interface and a read-only guest lifecycle/health adapter.
 - [ ] Implement managed guest storage and safe start/stop/restart.
 - [ ] Implement WAN/LAN mapping and virtual switch creation with preview, privilege boundary, journal, and rollback.
