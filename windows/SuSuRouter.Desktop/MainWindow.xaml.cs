@@ -45,6 +45,7 @@ public partial class MainWindow : Window
             Dashboard.CoreWebView2.Navigate(BaseUrl);
             StartupOverlay.Visibility = Visibility.Collapsed;
             DiagnosticsLogger.Info("dashboard_ready", $"Dashboard is serving on {BaseUrl}.");
+            _ = RunIp2LocationAutoUpdateAsync(_stop.Token);
         }
         catch (Exception ex)
         {
@@ -256,6 +257,38 @@ public partial class MainWindow : Window
         {
             DiagnosticsLogger.Warning("http_request_failed", "A local dashboard request could not be completed.", ex);
             try { context.Response.Abort(); } catch { }
+        }
+    }
+
+    private async Task RunIp2LocationAutoUpdateAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromHours(24));
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                var result = await _ip2LocationDatabases.UpdateIfDueAsync(cancellationToken);
+                DiagnosticsLogger.Info("ip2location_auto_update", JsonSerializer.Serialize(result));
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                DiagnosticsLogger.Warning("ip2location_auto_update_failed",
+                    "Scheduled IP2Location database refresh failed; current local files remain available.", ex);
+            }
+
+            try
+            {
+                if (!await timer.WaitForNextTickAsync(cancellationToken))
+                    break;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
         }
     }
 
