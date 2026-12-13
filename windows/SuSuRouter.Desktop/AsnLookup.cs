@@ -280,12 +280,12 @@ public sealed class AsnLookup
 
         // Global-unicast IPv6 allocation is 2000::/3. Exclude documentation,
         // benchmarking, ORCHID and other special-purpose blocks.
-        return IsInV6Prefix(bytes, 0x20, 0x00, 3) &&
-               !IsInV6Prefix(bytes, 0x20, 0x01, 32, 0x0d, 0xb8) &&
-               !IsInV6Prefix(bytes, 0x20, 0x01, 2, 48) &&
-               !IsInV6Prefix(bytes, 0x20, 0x01, 0x00, 16) &&
-               !IsInV6Prefix(bytes, 0x20, 0x01, 0x10, 28) &&
-               !IsInV6Prefix(bytes, 0x20, 0x01, 0x20, 28);
+        return IsInV6Prefix(bytes, 3, 0x20, 0x00) &&
+               !IsInV6Prefix(bytes, 32, 0x20, 0x01, 0x0d, 0xb8) &&
+               !IsInV6Prefix(bytes, 48, 0x20, 0x01, 0x00, 0x02) &&
+               !IsInV6Prefix(bytes, 23, 0x20, 0x01, 0x00, 0x00) &&
+               !IsInV6Prefix(bytes, 28, 0x20, 0x01, 0x00, 0x10) &&
+               !IsInV6Prefix(bytes, 28, 0x20, 0x01, 0x00, 0x20);
     }
 
     private static bool IsInV4Range(byte[] b, int a, int c, int d, int e, int prefix)
@@ -295,18 +295,10 @@ public sealed class AsnLookup
         return IsInPrefix(candidate.GetAddressBytes(), network.GetAddressBytes(), prefix);
     }
 
-    private static bool IsInV6Prefix(byte[] bytes, int a, int b, int prefix,
-        int c = 0, int d = 0)
+    private static bool IsInV6Prefix(byte[] bytes, int prefix, params byte[] networkBytes)
     {
         var network = new byte[16];
-        network[0] = (byte)(a >> 8);
-        network[1] = (byte)a;
-        network[2] = (byte)(b >> 8);
-        network[3] = (byte)b;
-        network[4] = (byte)(c >> 8);
-        network[5] = (byte)c;
-        network[6] = (byte)(d >> 8);
-        network[7] = (byte)d;
+        Array.Copy(networkBytes, network, Math.Min(networkBytes.Length, network.Length));
         return IsInPrefix(bytes, network, prefix);
     }
 
@@ -404,7 +396,7 @@ public sealed class AsnLookup
                     var result = _component.IPQuery(ip);
                     return result?.Status == "OK" ? result : null;
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+                catch (Exception)
                 {
                     Close();
                     return null;
