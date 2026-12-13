@@ -13,6 +13,13 @@
  </div>
  <label class="asn-optin"><input id="asn-optin" type="checkbox"> 查询公网节点 ASN / 网络归属（可选）</label><small class="path-note">隐私说明：优先使用本地 IP2Location LITE 数据库；只有勾选后，才允许在本地数据缺失或过期时，将响应的公网节点 IP 发送至 IP2Location.io 在线查询。内网、共享和保留地址不会发送。</small>
  <small id="path-status" class="path-note" role="status">检测仅发送 ICMP TTL 探测包；部分路由器会屏蔽探测响应，超时不代表链路中断。</small>
+ <div class="admin-card" id="ip2location-manager">
+  <h3>IP2Location 离线数据库</h3>
+  <p>下载令牌只保存在本机，并使用 Windows DPAPI（当前 Windows 用户）加密。更新时通过 HTTPS 下载四份 IPv4 / IPv6 数据库，验证后再替换旧文件。</p>
+  <label>IP2Location 下载令牌<input id="ip2location-token" type="password" autocomplete="new-password" placeholder="粘贴账户 Download Token"></label>
+  <div class="path-controls"><button id="ip2location-save" type="button">加密保存令牌</button><button id="ip2location-update" type="button" class="secondary">立即检查并更新数据库</button></div>
+  <small id="ip2location-status" class="path-note" role="status">正在读取数据库配置…</small>
+ </div>
  <div id="path-summary" class="path-summary" hidden></div>
  <div class="table-wrap"><table><thead><tr><th>跳数</th><th>节点 IP</th><th>反向 DNS / 节点名称</th><th>ASN / 网络归属</th><th>网络类型</th><th>状态</th><th>延迟</th></tr></thead><tbody id="path-hops"><tr><td colspan="7">尚未运行检测</td></tr></tbody></table></div>
  <div id="path-guidance" class="path-note">路径超过 5 跳或 7 跳只代表路径较长/复杂，不直接判定端口转发失败。确认 CGNAT 需要核对路由器 WAN IPv4、公网出口 IPv4 和运营商地址段。</div>
