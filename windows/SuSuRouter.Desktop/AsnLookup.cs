@@ -27,11 +27,15 @@ public sealed class AsnLookup
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "SuSuRouter", "geoip");
 
-    private static readonly BinDatabaseReader CityReader = new(
+    // IPv4 and IPv6 are distributed as separate BIN packages.
+    private static readonly BinDatabaseReader CityV4Reader = new(
         Path.Combine(DatabaseDirectory, "IP2LOCATION-LITE-DB11.BIN"));
-
-    private static readonly BinDatabaseReader AsnReader = new(
+    private static readonly BinDatabaseReader CityV6Reader = new(
+        Path.Combine(DatabaseDirectory, "IP2LOCATION-LITE-DB11.IPV6.BIN"));
+    private static readonly BinDatabaseReader AsnV4Reader = new(
         Path.Combine(DatabaseDirectory, "IP2LOCATION-LITE-ASN.BIN"));
+    private static readonly BinDatabaseReader AsnV6Reader = new(
+        Path.Combine(DatabaseDirectory, "IP2LOCATION-LITE-ASN.IPV6.BIN"));
 
     public async Task<object> LookupAsync(
         string ipText,
@@ -54,7 +58,7 @@ public sealed class AsnLookup
         {
             // Local data remains authoritative for privacy. Online refresh is only
             // attempted when the user explicitly checked the external-lookup consent.
-            var databaseIsStale = IsDatabaseStale();
+            var databaseIsStale = IsDatabaseStale(address);
             if (!allowOnlineFallback || !databaseIsStale)
             {
                 if (!databaseIsStale)
@@ -105,8 +109,11 @@ public sealed class AsnLookup
 
     private static object? LookupLocal(IPAddress address)
     {
-        IPResult? city = CityReader.Query(address.ToString());
-        IPResult? asn = AsnReader.Query(address.ToString());
+        var isV6 = address.AddressFamily == AddressFamily.InterNetworkV6;
+        var cityReader = isV6 ? CityV6Reader : CityV4Reader;
+        var asnReader = isV6 ? AsnV6Reader : AsnV4Reader;
+        IPResult? city = cityReader.Query(address.ToString());
+        IPResult? asn = asnReader.Query(address.ToString());
 
         var selected = city ?? asn;
         if (selected is null)
@@ -135,7 +142,7 @@ public sealed class AsnLookup
             provider = "IP2Location LITE",
             source = "offline",
             lookup_status = "ok",
-            database_last_updated_utc = GetDatabaseTimestamps()
+            database_last_updated_utc = GetDatabaseTimestamps(address)
         };
     }
 
@@ -198,24 +205,35 @@ public sealed class AsnLookup
         }
     }
 
-    private static bool IsDatabaseStale()
+    private static bool IsDatabaseStale(IPAddress address)
     {
-        // Both independently maintained packages are expected. Missing or stale
-        // data is still usable offline, but may be refreshed after explicit consent.
-        var cityTimestamp = CityReader.LastWriteTimeUtc;
-        var asnTimestamp = AsnReader.LastWriteTimeUtc;
+        // A missing IPv6 package must not force IPv4 lookups online, or vice versa.
+        var isV6 = address.AddressFamily == AddressFamily.InterNetworkV6;
+        var cityTimestamp = (isV6 ? CityV6Reader : CityV4Reader).LastWriteTimeUtc;
+        var asnTimestamp = (isV6 ? AsnV6Reader : AsnV4Reader).LastWriteTimeUtc;
         var cutoff = DateTimeOffset.UtcNow - TimeSpan.FromDays(45);
         return !cityTimestamp.HasValue || !asnTimestamp.HasValue ||
                cityTimestamp.Value < cutoff || asnTimestamp.Value < cutoff;
     }
 
-    private static object GetDatabaseTimestamps()
+    private static object GetDatabaseTimestamps(IPAddress address)
     {
+        var isV6 = address.AddressFamily == AddressFamily.InterNetworkV6;
         return new
         {
-            db11 = CityReader.LastWriteTimeUtc,
-            asn = AsnReader.LastWriteTimeUtc
+            address_family = isV6 ? "IPv6" : "IPv4",
+            db11 = (isV6 ? CityV6Reader : CityV4Reader).LastWriteTimeUtc,
+            asn = (isV6 ? AsnV6Reader : AsnV4Reader).LastWriteTimeUtc
         };
+    }
+
+    private static string GetDatabaseVersion(string ip)
+    {
+        var address = IPAddress.Parse(ip);
+        var isV6 = address.AddressFamily == AddressFamily.InterNetworkV6;
+        var city = (isV6 ? CityV6Reader : CityV4Reader).LastWriteTimeUtc;
+        var asn = (isV6 ? AsnV6Reader : AsnV4Reader).LastWriteTimeUtc;
+        return $"{city?.UtcTicks ?? 0}:{asn?.UtcTicks ?? 0}";
     }
 
     private static bool TryGetCache(string ip, out object result)
@@ -224,7 +242,8 @@ public sealed class AsnLookup
         if (!Cache.TryGetValue(ip, out var entry))
             return false;
 
-        if (DateTimeOffset.UtcNow - entry.StoredAtUtc <= CacheLifetime)
+        if (DateTimeOffset.UtcNow - entry.StoredAtUtc <= CacheLifetime &&
+            string.Equals(entry.DatabaseVersion, GetDatabaseVersion(ip), StringComparison.Ordinal))
         {
             result = entry.Value;
             return true;
@@ -252,7 +271,7 @@ public sealed class AsnLookup
             }
         }
 
-        Cache[ip] = new CacheEntry(result, DateTimeOffset.UtcNow);
+        Cache[ip] = new CacheEntry(result, DateTimeOffset.UtcNow, GetDatabaseVersion(ip));
     }
 
     private static IPAddress Normalize(IPAddress address)
@@ -357,7 +376,7 @@ public sealed class AsnLookup
 
     private static bool HasValue(object? value) => !string.IsNullOrWhiteSpace(Convert.ToString(value, CultureInfo.InvariantCulture));
 
-    private sealed record CacheEntry(object Value, DateTimeOffset StoredAtUtc);
+    private sealed record CacheEntry(object Value, DateTimeOffset StoredAtUtc, string DatabaseVersion);
 
     private sealed class BinDatabaseReader
     {
