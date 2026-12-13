@@ -334,3 +334,80 @@ async function pollWebGuard() {
 }
 pollWebGuard();
 setInterval(pollWebGuard, 60000);
+
+
+async function refreshIp2LocationStatus() {
+  const status = $('ip2location-status');
+  if (!status) return;
+  try {
+    const response = await fetch('/cgi-bin/susu-ip2location-status', {
+      cache: 'no-store', credentials: 'same-origin'
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+    status.textContent = (data.token_saved ? '下载令牌已加密保存。' : '尚未保存下载令牌。') +
+      ' 数据库目录：' + data.database_directory;
+  } catch (error) {
+    status.textContent = '无法读取数据库状态：' + error.message;
+  }
+}
+
+const saveIp2LocationButton = $('ip2location-save');
+if (saveIp2LocationButton) {
+  saveIp2LocationButton.addEventListener('click', async () => {
+    const tokenInput = $('ip2location-token');
+    const status = $('ip2location-status');
+    const token = tokenInput.value.trim();
+    if (!token) {
+      status.textContent = '请先粘贴 IP2Location 账户中的 Download Token。';
+      return;
+    }
+    saveIp2LocationButton.disabled = true;
+    status.textContent = '正在通过本机接口加密保存令牌…';
+    try {
+      const response = await fetch('/cgi-bin/susu-ip2location-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ token })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      tokenInput.value = '';
+      status.textContent = data.message || '令牌已加密保存。';
+      await refreshIp2LocationStatus();
+    } catch (error) {
+      status.textContent = '保存失败：' + error.message;
+    } finally {
+      saveIp2LocationButton.disabled = false;
+    }
+  });
+}
+
+const updateIp2LocationButton = $('ip2location-update');
+if (updateIp2LocationButton) {
+  updateIp2LocationButton.addEventListener('click', async () => {
+    const status = $('ip2location-status');
+    updateIp2LocationButton.disabled = true;
+    updateIp2LocationButton.textContent = '正在下载、验证数据库…';
+    status.textContent = '正在从 IP2Location 官方 HTTPS 下载 DB11 / ASN LITE 的 IPv4 与 IPv6 数据库。请勿关闭程序。';
+    try {
+      const response = await fetch('/cgi-bin/susu-ip2location-update', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      status.textContent = '数据库更新成功：' + data.files.join('、') +
+        '。更新时间：' + new Date(data.updated_at_utc).toLocaleString();
+    } catch (error) {
+      status.textContent = '数据库更新失败，旧数据库已尽可能保留：' + error.message;
+    } finally {
+      updateIp2LocationButton.disabled = false;
+      updateIp2LocationButton.textContent = '立即检查并更新数据库';
+    }
+  });
+}
+refreshIp2LocationStatus();
