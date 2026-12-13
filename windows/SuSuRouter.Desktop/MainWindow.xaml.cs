@@ -281,7 +281,7 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 DiagnosticsLogger.Warning("ip2location_auto_update_failed",
-                    "Scheduled IP2Location database refresh failed; current local files remain available.", ex);
+                    $"Scheduled IP2Location refresh failed ({ex.GetType().Name}); sensitive request details omitted.");
             }
 
             try
