@@ -39,7 +39,11 @@ The existing `asn`, `network_name`, `country_code`, and `lookup_status` fields a
 
 ## License and attribution
 
-IP2Location LITE data is distributed under its published license (including CC BY-SA 4.0 attribution/share-alike requirements where applicable). Keep the IP2Location attribution and license notices with the application documentation. Do not redistribute database files in the installer or source repository unless the applicable license expressly permits it.
+The current IP2Location LITE terms identify DB11 and ASN LITE as CC BY-SA 4.0 packages. Keep the required attribution visible in the application:
+
+> SuSu Router uses the LITE databases from IP2Location for IP geolocation and network intelligence.
+
+The application also displays the notice that its included IP2Location LITE databases may be outdated and links users to the official update page. Review the current [IP2Location LITE license](https://www.ip2location.com/lite-terms) before bundling or redistributing any BIN files. Do not place account download tokens, direct download URLs, or database files in the source repository.
 
 ## Validation still required
 
