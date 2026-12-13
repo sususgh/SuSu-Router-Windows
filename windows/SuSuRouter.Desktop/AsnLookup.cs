@@ -37,6 +37,14 @@ public sealed class AsnLookup
     private static readonly BinDatabaseReader AsnV6Reader = new(
         Path.Combine(DatabaseDirectory, "IP2LOCATION-LITE-ASN.IPV6.BIN"));
 
+    internal static void ReleaseDatabaseReadersForUpdate()
+    {
+        CityV4Reader.CloseForReplacement();
+        CityV6Reader.CloseForReplacement();
+        AsnV4Reader.CloseForReplacement();
+        AsnV6Reader.CloseForReplacement();
+    }
+
     public async Task<object> LookupAsync(
         string ipText,
         bool allowOnlineFallback,
@@ -428,6 +436,11 @@ public sealed class AsnLookup
                     return null;
                 }
             }
+        }
+
+        public void CloseForReplacement()
+        {
+            lock (_gate) Close();
         }
 
         private void Close()
